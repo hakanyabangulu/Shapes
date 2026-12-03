@@ -224,6 +224,19 @@
     padding: 24px; border: 1px solid var(--line); box-shadow: var(--shadow);
   }
   .error-card h1 { margin: 8px 0; font-size: 26px; }
+  #merge-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .piece-btn {
+    width: 100%; display: flex; align-items: center; gap: 8px; text-align: left;
+    margin: 0 0 8px; min-height: 44px; border-radius: 12px; border: 2px solid var(--line);
+    background: var(--bg-elev); padding: 8px 10px; font-weight: 750;
+  }
+  .piece-btn.sel { border-color: var(--accent); background: var(--chip); }
+  .swatch { width: 22px; height: 22px; border-radius: 6px; display: inline-block; border: 1px solid rgba(0,0,0,.3); flex: none; }
+  .axis-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .axis-grid button {
+    min-height: 44px; min-width: 76px; border-radius: 12px; border: 2px solid var(--line);
+    background: var(--bg-elev); font-weight: 750; padding: 8px 10px;
+  }
   @media (max-aspect-ratio: 1/1), (max-width: 860px) {
     #workspace { flex-direction: column; }
     #stage { flex: 0 0 auto; height: 48dvh; min-height: 260px; }
@@ -258,6 +271,7 @@
       </div>
     </div>
     <div class="header-actions">
+      <button type="button" id="merge-btn" aria-pressed="false" aria-label="Birleştirme modu">Birleştir</button>
       <button type="button" id="theme-btn">Koyu tema</button>
       <button type="button" id="reset-btn">Sıfırla</button>
     </div>
@@ -295,7 +309,9 @@
   var FACE_PALETTE = [0x0072B2, 0xE69F00, 0x009E73, 0xCC79A7, 0x56B4E9, 0xD55E00, 0xF0E442, 0x882255];
   var SHAPE_COLOR = {
     kup: 0x3e7bfa, prizma: 0x0e9f8e, ucgen: 0xe07a1f, piramit: 0x7c5cd6,
-    silindir: 0x2f9e44, koni: 0xd98324, kure: 0x2c8fb4
+    silindir: 0x2f9e44, koni: 0xd98324, kure: 0x2c8fb4,
+    ucgenpiramit: 0xc43b5a, besgen: 0x3d8b6e, altigen: 0x2a9d8f,
+    kesikpiramit: 0xb45309, kesikkoni: 0xd97706, yarimkure: 0x0e7490
   };
 
   var state = {
@@ -305,7 +321,8 @@
     sectionU: 0.5,
     unitCubes: false,
     dims: {},
-    view: { mode: 'solid', faces: false, edges: false, verts: false, parts: false, labels: true }
+    view: { mode: 'solid', faces: false, edges: false, verts: false, parts: false, labels: true },
+    merge: false
   };
   var progress = {};
   var theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
@@ -545,6 +562,136 @@
           'Portakal kabuğu düz bir kâğıda yırtılmadan tam oturur mu?',
           'Küre eğri bir yüzeydir. Buradaki dilimler yalnızca yaklaşık bir açılımdır.')
       ]
+    },
+    {
+      id: 'ucgenpiramit', name: 'Üçgen piramit', unitCubes: false, euler: true, curved: false,
+      blurb: 'Tabanı eşkenar üçgen olan dik piramittir. Tepesi, tabanın ağırlık merkezindedir. Hacmi aynı tabanlı prizmanın üçte biridir.',
+      counts: { f: 4, e: 6, v: 4 },
+      countNote: '4 yüz (1 eşkenar üçgen + 3 üçgen), 6 ayrıt, 4 köşe.',
+      dims: [
+        { key: 'a', name: 'Taban kenarı (a)', min: 1, max: 10, step: 0.1, value: 4 },
+        { key: 'h', name: 'Yükseklik (h)', min: 1, max: 10, step: 0.1, value: 5 }
+      ],
+      questions: [
+        qNum('Aynı taban ve yüksekliğe sahip üçgen prizmanın hacminin kaç katıdır?', function () { return 1 / 3; }, function () { return '1/3'; },
+          'Piramit hacminde 1/3 vardır.',
+          'Üçgen piramit, aynı tabanlı ve aynı yükseklikteki prizmanın üçte biridir.'),
+        qNum('Yalnızca yüksekliği 2 katına çıkarsa hacim kaç katına çıkar?', function () { return 2; }, function () { return '2'; },
+          'V = taban × h / 3. Yalnızca h değişiyor.',
+          'Taban aynı kalırsa hacim yükseklikle doğru orantılıdır.'),
+        qDyn(function (d) { return 'Şu anki ölçülerle hacim yaklaşık kaç cm³?'; },
+          function (d) { return Math.sqrt(3) / 12 * d.a * d.a * d.h; },
+          'Önce taban √3/4×a², sonra h/3 ile çarp.',
+          function (d) { return 'V = (√3/4×a²)×h/3 ≈ ' + fmt(Math.sqrt(3) / 12 * d.a * d.a * d.h) + ' cm³.'; })
+      ]
+    },
+    {
+      id: 'besgen', name: 'Beşgen prizma', unitCubes: false, euler: true, curved: false,
+      blurb: 'Tabanları düzgün beşgen olan dik prizmadır. Hacim, taban alanı ile yüksekliğin çarpımıdır.',
+      counts: { f: 7, e: 15, v: 10 },
+      countNote: '7 yüz (2 beşgen + 5 dikdörtgen), 15 ayrıt, 10 köşe.',
+      dims: [
+        { key: 'a', name: 'Taban kenarı (a)', min: 1, max: 10, step: 0.1, value: 3 },
+        { key: 'h', name: 'Yükseklik (h)', min: 1, max: 10, step: 0.1, value: 4 }
+      ],
+      questions: [
+        qNum('Yalnızca yüksekliği 3 katına çıkarırsan hacim kaç katına çıkar?', function () { return 3; }, function () { return '3'; },
+          'V = taban alanı × h.',
+          'Taban aynıysa hacim yükseklikle doğru orantılıdır.'),
+        qChoice('Dik beşgen prizmanın yatay kesiti hangi şekildir?', ['Beşgen', 'Dikdörtgen', 'Üçgen'], 0,
+          'Yatay kesit tabana paraleldir. Taban ne?',
+          'Dik prizmada yatay kesit tabanla aynıdır: düzgün beşgen.'),
+        qDyn(function (d) { return 'Şu anki ölçülerle hacim yaklaşık kaç cm³?'; },
+          function (d) { return regArea(5, d.a) * d.h; },
+          'Önce beşgenin alanını, sonra yükseklikle çarp.',
+          function (d) { return 'V ≈ ' + fmt(regArea(5, d.a)) + ' × ' + fmt(d.h) + ' = ' + fmt(regArea(5, d.a) * d.h) + ' cm³.'; })
+      ]
+    },
+    {
+      id: 'altigen', name: 'Altıgen prizma', unitCubes: false, euler: true, curved: false,
+      blurb: 'Tabanları düzgün altıgen olan dik prizmadır. Düzgün altıgen, 6 eşkenar üçgene ayrılır.',
+      counts: { f: 8, e: 18, v: 12 },
+      countNote: '8 yüz (2 altıgen + 6 dikdörtgen), 18 ayrıt, 12 köşe.',
+      dims: [
+        { key: 'a', name: 'Taban kenarı (a)', min: 1, max: 10, step: 0.1, value: 3 },
+        { key: 'h', name: 'Yükseklik (h)', min: 1, max: 10, step: 0.1, value: 4 }
+      ],
+      questions: [
+        qNum('Taban kenarı 2 katına çıkarsa taban alanı kaç katına çıkar?', function () { return 4; }, function () { return '4'; },
+          'Alan a² ile orantılıdır. 2² kaç eder?',
+          'Altıgenin alanı (3√3/2)a² dir. (2a)² = 4a² olduğu için alan 4 katına çıkar.'),
+        qNum('Yüksekliği yarıya indirirsen hacim önceki hacmin kaç katı olur?', function () { return 0.5; }, function () { return '1/2'; },
+          'Hacim = taban × yükseklik.',
+          'Taban aynı, yükseklik yarıya inerse hacim de yarıya iner.'),
+        qDyn(function (d) { return 'Şu anki ölçülerle hacim yaklaşık kaç cm³?'; },
+          function (d) { return (3 * Math.sqrt(3) / 2) * d.a * d.a * d.h; },
+          'Taban = (3√3/2)×a², sonra h ile çarp.',
+          function (d) { return 'V ≈ ' + fmt((3 * Math.sqrt(3) / 2) * d.a * d.a * d.h) + ' cm³.'; })
+      ]
+    },
+    {
+      id: 'kesikpiramit', name: 'Kesik piramit', unitCubes: false, euler: true, curved: false,
+      blurb: 'Kare piramidin tepesi tabana paralel bir düzlemle kesilince kalan cisimdir. Alt kenar a, üst kenar b, yükseklik h dir.',
+      counts: { f: 6, e: 12, v: 8 },
+      countNote: '6 yüz (2 kare + 4 yamuk), 12 ayrıt, 8 köşe.',
+      dims: [
+        { key: 'a', name: 'Alt taban (a)', min: 1, max: 10, step: 0.1, value: 6 },
+        { key: 'b', name: 'Üst taban (b)', min: 0.4, max: 10, step: 0.1, value: 3 },
+        { key: 'h', name: 'Yükseklik (h)', min: 1, max: 10, step: 0.1, value: 4 }
+      ],
+      questions: [
+        qChoice('a = b olursa bu cisim hangi cisme döner?', ['Kare prizma', 'Koni', 'Küre'], 0,
+          'Üst ve alt kare eşit ve paralel olursa yan yüzler ne olur?',
+          'İki taban eşit kare ve yan yüzler dikdörtgen olursa kare prizma (yüksekliği h olan) elde edilir.'),
+        qNum('Yüksekliği 2 katına çıkarırsan, a ve b aynı kalırsa hacim kaç katına çıkar?', function () { return 2; }, function () { return '2'; },
+          'V = h/3 (a² + ab + b²). Parantezin içi sabit.',
+          'Hacim yüksekliğe doğru orantılıdır.'),
+        qDyn(function (d) { return 'Şu anki ölçülerle hacim kaç cm³?'; },
+          function (d) { return d.h / 3 * (d.a * d.a + d.a * d.b + d.b * d.b); },
+          'V = h/3 (a² + ab + b²).',
+          function (d) { var V = d.h / 3 * (d.a * d.a + d.a * d.b + d.b * d.b); return 'V = ' + fmt(d.h) + '/3 × (' + fmt(d.a * d.a) + ' + ' + fmt(d.a * d.b) + ' + ' + fmt(d.b * d.b) + ') = ' + fmt(V) + ' cm³.'; })
+      ]
+    },
+    {
+      id: 'kesikkoni', name: 'Kesik koni', unitCubes: false, euler: false, curved: true,
+      blurb: 'Bir koninin tepesi tabana paralel kesilince kalan cisimdir. Alt yarıçap R, üst yarıçap r, yükseklik h dir.',
+      counts: { f: 3, e: 2, v: 0 },
+      countNote: '3 yüz (2 daire + 1 yanal). Ayrıtlar 2 çemberdir; köşe yoktur.',
+      dims: [
+        { key: 'R', name: 'Alt yarıçap (R)', min: 0.4, max: 10, step: 0.1, value: 4 },
+        { key: 'r', name: 'Üst yarıçap (r)', min: 0.4, max: 10, step: 0.1, value: 2 },
+        { key: 'h', name: 'Yükseklik (h)', min: 1, max: 10, step: 0.1, value: 4 }
+      ],
+      questions: [
+        qChoice('r = R olursa bu cisim hangisine döner?', ['Silindir', 'Küre', 'Piramit'], 0,
+          'İki daire eşit yarıçaplı ve eksen dik olursa ne görürsün?',
+          'Alt ve üst yarıçap eşitse yanal yüzey silindirin yanal yüzeyi olur.'),
+        qChoice('r sıfıra yaklaşırsa cisim hangisine benzer?', ['Koni', 'Silindir', 'Küre'], 0,
+          'Üst daire nokta kadar küçülürse tepe oluşur.',
+          'Üst yarıçap 0 ise kesik koni, koniye dönüşür.'),
+        qDyn(function (d) { return 'π ≈ 3,14 alarak hacim yaklaşık kaç cm³?'; },
+          function (d) { return Math.PI * d.h / 3 * (d.R * d.R + d.R * d.r + d.r * d.r); },
+          'V = πh/3 (R² + Rr + r²).',
+          function (d) { var c = d.h / 3 * (d.R * d.R + d.R * d.r + d.r * d.r); return 'V ≈ 3,14 × ' + fmt(c) + ' = ' + fmt(3.14 * c) + ' cm³.'; })
+      ]
+    },
+    {
+      id: 'yarimkure', name: 'Yarım küre', unitCubes: false, euler: false, curved: true,
+      blurb: 'Kürenin merkezinden geçen bir düzlemle ayrılmış yarısıdır. Eğri yüzey ve bir daire tabanı vardır.',
+      counts: { f: 2, e: 1, v: 0 },
+      countNote: '2 yüz (1 eğri yüzey + 1 daire taban). 1 çember ayrıt vardır; köşe yoktur.',
+      dims: [{ key: 'r', name: 'Yarıçap (r)', min: 1, max: 10, step: 0.1, value: 3 }],
+      questions: [
+        qNum('Aynı yarıçaplı tam kürenin hacminin kaç katıdır?', function () { return 0.5; }, function () { return '1/2'; },
+          'Yarım küre, küreyi tam ortadan böler.',
+          'Kürenin hacmi 4/3 πr³, yarım küreninki 2/3 πr³. Bu, tam kürenin yarısıdır.'),
+        qNum('Yarıçap 2 katına çıkarsa hacim kaç katına çıkar?', function () { return 8; }, function () { return '8'; },
+          'Hacim r³ ile orantılıdır.',
+          '(2r)³ = 8r³ olduğu için hacim 8 katına çıkar.'),
+        qChoice('Toplam yüzey, tam kürenin yüzeyinin yarısı mıdır?', ['Evet', 'Hayır'], 1,
+          'Eğri parça kürenin yarısıdır. Taban dairesi de var.',
+          'Eğri alan 2πr², taban πr², toplam 3πr². Tam kürenin yarısı 2πr² olurdu. Eşit değildir.')
+      ]
     }
   ];
 
@@ -666,6 +813,147 @@
         sumA: '≈ ' + fmt(3.14 * 4 * r * r) + ' ' + cm2(),
         stepsV: ['V = 4/3 × π × r³', 'V = 4/3 × π × ' + fmt(r * r * r), 'V = ' + vb[0], vb[1]],
         stepsA: ['A = 4 × π × r²', 'A = 4 × π × ' + fmt(r * r), 'A = ' + ab[0], ab[1]]
+      };
+    },
+    ucgenpiramit: function (d) {
+      var a = d.a, h = d.h;
+      var base = Math.sqrt(3) / 4 * a * a;
+      var rho = Math.sqrt(3) / 6 * a;
+      var ht = hypText(h, rho);
+      var lateral = 1.5 * a * ht.v;
+      var V = base * h / 3;
+      var A = base + lateral;
+      return {
+        V: V, A: A, approx: true,
+        sumV: '≈ ' + fmt(V) + ' ' + cm3(),
+        sumA: '≈ ' + fmt(A) + ' ' + cm2(),
+        stepsV: [
+          'Taban = √3 / 4 × a² ≈ ' + fmt(base) + ' ' + cm2(),
+          'V = taban × h / 3 = ' + fmt(base) + ' × ' + fmt(h) + ' / 3',
+          'V ≈ ' + fmt(V) + ' ' + cm3()
+        ],
+        stepsA: [
+          'Kenara uzaklık ρ = √3 / 6 × a ≈ ' + fmt(rho) + ' cm',
+          'Yan yüz yüksekliği m = √(h² + ρ²) ≈ ' + fmt(ht.v) + ' cm',
+          'Yanal alan = 3 × a × m / 2 ≈ ' + fmt(lateral) + ' ' + cm2(),
+          'Toplam alan ≈ ' + fmt(base) + ' + ' + fmt(lateral) + ' = ' + fmt(A) + ' ' + cm2()
+        ]
+      };
+    },
+    besgen: function (d) {
+      var a = d.a, h = d.h;
+      var base = regArea(5, a);
+      var V = base * h;
+      var A = 2 * base + 5 * a * h;
+      var tan = Math.tan(Math.PI / 5);
+      return {
+        V: V, A: A, approx: true,
+        sumV: '≈ ' + fmt(V) + ' ' + cm3(),
+        sumA: '≈ ' + fmt(A) + ' ' + cm2(),
+        stepsV: [
+          'Düzgün beşgenin alanı = (5 × a²) / (4 × tan 36°)',
+          'tan 36° ≈ ' + fmt(tan) + ', taban ≈ ' + fmt(base) + ' ' + cm2(),
+          'V = taban × h ≈ ' + fmt(base) + ' × ' + fmt(h) + ' = ' + fmt(V) + ' ' + cm3()
+        ],
+        stepsA: [
+          'Yanal alan = 5 × a × h = 5 × ' + fmt(a) + ' × ' + fmt(h) + ' = ' + fmt(5 * a * h) + ' ' + cm2(),
+          'Toplam alan = 2 × taban + yanal ≈ ' + fmt(2 * base) + ' + ' + fmt(5 * a * h) + ' = ' + fmt(A) + ' ' + cm2()
+        ]
+      };
+    },
+    altigen: function (d) {
+      var a = d.a, h = d.h;
+      var base = 3 * Math.sqrt(3) / 2 * a * a;
+      var V = base * h;
+      var A = 2 * base + 6 * a * h;
+      return {
+        V: V, A: A, approx: true,
+        sumV: '≈ ' + fmt(V) + ' ' + cm3(),
+        sumA: '≈ ' + fmt(A) + ' ' + cm2(),
+        stepsV: [
+          'Düzgün altıgenin alanı = (3√3 / 2) × a²',
+          '√3 ≈ 1,732, taban ≈ ' + fmt(base) + ' ' + cm2(),
+          'V = taban × h ≈ ' + fmt(base) + ' × ' + fmt(h) + ' = ' + fmt(V) + ' ' + cm3()
+        ],
+        stepsA: [
+          'Yanal alan = 6 × a × h = ' + fmt(6 * a * h) + ' ' + cm2(),
+          'Toplam alan ≈ ' + fmt(2 * base) + ' + ' + fmt(6 * a * h) + ' = ' + fmt(A) + ' ' + cm2()
+        ]
+      };
+    },
+    kesikpiramit: function (d) {
+      var a = d.a, b = d.b, h = d.h;
+      var half = Math.abs(a - b) / 2;
+      var ht = hypText(h, half);
+      var V = h / 3 * (a * a + a * b + b * b);
+      var lateral = 2 * (a + b) * ht.v;
+      var A = a * a + b * b + lateral;
+      return {
+        V: V, A: A, approx: !ht.exact,
+        sumV: fmt(V) + ' ' + cm3(),
+        sumA: (ht.exact ? '' : '≈ ') + fmt(A) + ' ' + cm2(),
+        stepsV: [
+          'V = h / 3 × (a² + ab + b²)',
+          'V = ' + fmt(h) + ' / 3 × (' + fmt(a * a) + ' + ' + fmt(a * b) + ' + ' + fmt(b * b) + ')',
+          'V = ' + fmt(V) + ' ' + cm3()
+        ],
+        stepsA: [
+          'Yamuk yüksekliği m = √(h² + ((a − b) / 2)²) = √' + fmt(ht.s) + (ht.exact ? ' = ' : ' ≈ ') + fmt(ht.v) + ' cm',
+          'Yanal alan = 2 × (a + b) × m = 2 × ' + fmt(a + b) + ' × ' + fmt(ht.v) + (ht.exact ? ' = ' : ' ≈ ') + fmt(lateral) + ' ' + cm2(),
+          'Toplam alan = a² + b² + yanal = ' + fmt(a * a) + ' + ' + fmt(b * b) + ' + ' + fmt(lateral) + (ht.exact ? ' = ' : ' ≈ ') + fmt(A) + ' ' + cm2()
+        ]
+      };
+    },
+    kesikkoni: function (d) {
+      var R = d.R, r = d.r, h = d.h;
+      var l = Math.hypot(h, R - r);
+      var coeffV = h / 3 * (R * R + R * r + r * r);
+      var coeffL = (R + r) * l;
+      var coeffA = R * R + r * r + coeffL;
+      var V = Math.PI * coeffV;
+      var A = Math.PI * coeffA;
+      var vb = piBlock(coeffV, cm3());
+      var ab = piBlock(coeffA, cm2());
+      return {
+        V: V, A: A, approx: true,
+        sumV: '≈ ' + fmt(3.14 * coeffV) + ' ' + cm3(),
+        sumA: '≈ ' + fmt(3.14 * coeffA) + ' ' + cm2(),
+        stepsV: [
+          'V = π × h / 3 × (R² + Rr + r²)',
+          'V = π × ' + fmt(h) + ' / 3 × (' + fmt(R * R) + ' + ' + fmt(R * r) + ' + ' + fmt(r * r) + ') = ' + fmt(coeffV) + 'π ' + cm3(),
+          vb[1]
+        ],
+        stepsA: [
+          'Ana doğru l = √(h² + (R − r)²) = ' + fmt(l) + ' cm',
+          'Yanal alan = π(R + r)l = ' + fmt(coeffL) + 'π ' + cm2(),
+          'A = πR² + πr² + yanal = ' + ab[0],
+          ab[1]
+        ]
+      };
+    },
+    yarimkure: function (d) {
+      var r = d.r;
+      var coeffV = 2 / 3 * r * r * r;
+      var coeffA = 3 * r * r;
+      var V = Math.PI * coeffV;
+      var A = Math.PI * coeffA;
+      var vb = piBlock(coeffV, cm3());
+      var ab = piBlock(coeffA, cm2());
+      return {
+        V: V, A: A, approx: true,
+        sumV: '≈ ' + fmt(3.14 * coeffV) + ' ' + cm3(),
+        sumA: '≈ ' + fmt(3.14 * coeffA) + ' ' + cm2(),
+        stepsV: [
+          'V = 2/3 × π × r³',
+          'V = 2/3 × π × ' + fmt(r * r * r) + ' = ' + vb[0],
+          vb[1]
+        ],
+        stepsA: [
+          'Eğri alan = 2πr², taban = πr²',
+          'A = 3πr² = 3 × π × ' + fmt(r * r),
+          'A = ' + ab[0],
+          ab[1]
+        ]
       };
     }
   };
@@ -844,6 +1132,8 @@
         note: 'Eksen kesiti her yönde aynı ikizkenar üçgendir.'
       };
     }
+    var extraSection = sectionNew(id, dims, mode, u);
+    if (extraSection) return extraSection;
     var sr = dims.r;
     if (mode === 'yatay') {
       var sy = -0.86 * sr + u * 1.72 * sr;
@@ -1661,6 +1951,9 @@
     if (shape.id === 'piramit') return buildPyr(shape, dims);
     if (shape.id === 'silindir') return buildCyl(shape, dims);
     if (shape.id === 'koni') return buildCone(shape, dims);
+    if (shape.id === 'ucgenpiramit' || shape.id === 'besgen' || shape.id === 'altigen' || shape.id === 'kesikpiramit') return buildNetShape(shape, dims);
+    if (shape.id === 'kesikkoni') return buildKesikKoni(shape, dims);
+    if (shape.id === 'yarimkure') return buildYarimKure(shape, dims);
     return buildSphere(shape, dims);
   }
 
@@ -1752,6 +2045,7 @@
       m.clippingPlanes = current.clipOn ? [current.clipPlane] : null;
       m.needsUpdate = true;
     });
+    syncMergeMaterials();
     dirty = true;
   }
 
@@ -1924,9 +2218,12 @@
     camera.updateMatrixWorld(true);
   }
   function fitCamera(resetAngles) {
-    if (!current) return;
+    var root = state.merge
+      ? ((assembly.unfold > 0.03 && assembly.netRoot && assembly.netRoot.children.length) ? assembly.netRoot : assembly.root)
+      : (current && current.root);
+    if (!root) return;
     var box = new THREE.Box3();
-    expandBounds(current.root, box);
+    expandBounds(root, box);
     if (box.isEmpty()) return;
     var sphere = box.getBoundingSphere(new THREE.Sphere());
     var vFov = camera.fov * Math.PI / 180;
@@ -1980,7 +2277,13 @@
       piramit: '<path d="M16 4 L28 26 H4 Z"/><path d="M16 4 V26 M8 22 H24"/>',
       silindir: '<ellipse cx="16" cy="9" rx="9" ry="3.2"/><path d="M7 9 V23 M25 9 V23"/><ellipse cx="16" cy="23" rx="9" ry="3.2"/>',
       koni: '<path d="M16 4 L27 24 H5 Z"/><ellipse cx="16" cy="24" rx="11" ry="3.2"/>',
-      kure: '<circle cx="16" cy="16" r="10"/><ellipse cx="16" cy="16" rx="10" ry="4"/><path d="M16 6 V26"/>'
+      kure: '<circle cx="16" cy="16" r="10"/><ellipse cx="16" cy="16" rx="10" ry="4"/><path d="M16 6 V26"/>',
+      ucgenpiramit: '<path d="M16 5 L28 26 H4 Z"/><path d="M16 5 L16 26 M16 5 L9 26"/>',
+      besgen: '<path d="M16 6 L26 13 L22 24 H10 L6 13 Z"/><path d="M6 13 H26 M10 24 V16 M22 24 V16"/>',
+      altigen: '<path d="M10 7 H22 L28 16 L22 25 H10 L4 16 Z"/><path d="M4 16 H28 M10 7 V16 M22 7 V16"/>',
+      kesikpiramit: '<path d="M7 26 H25 L21 10 H11 Z"/><path d="M11 10 L7 26 M21 10 L25 26"/>',
+      kesikkoni: '<path d="M11 9 H21 L27 24 H5 Z"/><ellipse cx="16" cy="9" rx="5" ry="2"/><ellipse cx="16" cy="24" rx="11" ry="2.6"/>',
+      yarimkure: '<path d="M6 20 A10 10 0 0 1 26 20 Z"/><ellipse cx="16" cy="20" rx="10" ry="3"/>'
     };
     return '<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' + paths[id] + '</svg>';
   }
@@ -1992,6 +2295,7 @@
     }).join('');
   }
   function renderPanel() {
+    if (state.merge) { renderMergePanel(); return; }
     var shape = shapeById(state.shapeId);
     $('panel-head').innerHTML = '<h2>' + shape.name + '</h2><p class="blurb">' + shape.blurb + '</p>';
     renderDims();
@@ -2010,8 +2314,8 @@
     }).join('');
   }
   function legendHTML(shape) {
-    if (shape.id === 'kure') return '<ul class="legend"><li><i class="sw kure"></i><span>Yüzey</span></li><li><i class="sw h"></i><span>Yarıçap</span></li></ul>';
-    if (shape.id === 'silindir' || shape.id === 'koni') return '<ul class="legend"><li><i class="sw taban"></i><span>Taban</span></li><li><i class="sw yan"></i><span>Yanal yüzey</span></li><li><i class="sw h"></i><span>Yükseklik</span></li></ul>';
+    if (shape.id === 'kure' || shape.id === 'yarimkure') return '<ul class="legend"><li><i class="sw kure"></i><span>Yüzey</span></li><li><i class="sw taban"></i><span>Taban</span></li><li><i class="sw h"></i><span>Yarıçap</span></li></ul>';
+    if (shape.id === 'silindir' || shape.id === 'koni' || shape.id === 'kesikkoni') return '<ul class="legend"><li><i class="sw taban"></i><span>Taban</span></li><li><i class="sw yan"></i><span>Yanal yüzey</span></li><li><i class="sw h"></i><span>Yükseklik</span></li></ul>';
     return '<ul class="legend"><li><i class="sw taban"></i><span>Taban</span></li><li><i class="sw yan"></i><span>Yan yüz</span></li><li><i class="sw h"></i><span>Yükseklik</span></li></ul>';
   }
   function renderTools() {
@@ -2067,7 +2371,7 @@
   }
   function sectionSliderLabel() {
     var id = state.shapeId;
-    if (state.sectionMode === 'dikey' && (id === 'koni' || id === 'piramit')) return 'Düzlemin açısı';
+    if (state.sectionMode === 'dikey' && (id === 'koni' || id === 'piramit' || id === 'ucgenpiramit' || id === 'kesikkoni')) return 'Düzlemin açısı';
     if (state.sectionMode === 'yatay') return 'Kesit yüksekliği';
     return 'Kesit konumu';
   }
@@ -2083,7 +2387,7 @@
     if (r) r.value = String(state.sectionU);
     var v = $('section-val');
     if (!v) return;
-    if (state.sectionMode === 'dikey' && (state.shapeId === 'koni' || state.shapeId === 'piramit')) {
+    if (state.sectionMode === 'dikey' && (state.shapeId === 'koni' || state.shapeId === 'piramit' || state.shapeId === 'ucgenpiramit' || state.shapeId === 'kesikkoni')) {
       var deg = Math.round((state.sectionU - 0.5) * 180);
       v.textContent = (deg > 0 ? '+' : '') + deg + '°';
     } else v.textContent = '%' + Math.round(state.sectionU * 100);
@@ -2182,6 +2486,7 @@
   function renderFormula() {
     var box = $('formula-box');
     if (!box) return;
+    if (state.merge) { renderMergeFormula(); return; }
     var shape = shapeById(state.shapeId);
     var m = MATH[shape.id](dimsNow());
     var html = '<div class="summary"><div><span>Hacim</span><strong>' + m.sumV + '</strong></div><div><span>Yüzey alanı</span><strong>' + m.sumA + '</strong></div></div>';
@@ -2193,6 +2498,7 @@
     box.innerHTML = html;
   }
   function renderHud() {
+    if (state.merge) { renderMergeHud(); return; }
     var shape = shapeById(state.shapeId);
     $('hud-name').textContent = shape.name;
     $('hud-counts').textContent = 'Yüz: ' + shape.counts.f + '  ·  Ayrıt: ' + shape.counts.e + '  ·  Köşe: ' + shape.counts.v;
@@ -2202,7 +2508,8 @@
     if (state.view.edges && shape.counts.e === 0) notes.push('Bu cismin ayrıtı yoktur.');
     if (state.view.verts && shape.counts.v === 0) notes.push('Bu cismin köşesi yoktur.');
     if (state.sectionMode !== 'none' && current && current.sectionInfo && current.sectionInfo.note) notes.push(current.sectionInfo.note);
-    if (state.unfold > 0.04 && shape.id === 'kure') notes.push('Bu açılım yaklaşıktır. Küre düzleme bozulmadan serilemez.');
+    if (state.unfold > 0.04 && (shape.id === 'kure' || shape.id === 'yarimkure')) notes.push('Bu açılım yaklaşıktır. Eğri yüzey düzleme bozulmadan serilemez.');
+    if (current && current.warnings && current.warnings.length) notes.push(current.warnings.join(' '));
     $('hud-note').textContent = notes.join(' ');
     var fine = window.matchMedia && window.matchMedia('(pointer:fine)').matches;
     $('stage-hint').textContent = fine
@@ -2330,6 +2637,7 @@
     fitCamera(true);
   }
   function resetAll() {
+    if (state.merge) { clearAssembly(); userOrbit = false; fitCamera(true); return; }
     var shape = shapeById(state.shapeId);
     state.dims[shape.id] = defaultDims(shape);
     state.unfold = 0;
@@ -2354,7 +2662,8 @@
     if (scene) scene.background.setHex(theme === 'dark' ? 0x0e1624 : 0xd9e4f5);
     if (renderer) renderer.setClearColor(theme === 'dark' ? 0x0e1624 : 0xd9e4f5, 1);
     applyLineColors();
-    if (state.sectionMode !== 'none') applySection(true);
+    refreshMergeTheme();
+    if (state.sectionMode !== 'none' && !state.merge) applySection(true);
     dirty = true;
   }
 
@@ -2382,16 +2691,21 @@
       document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false });
     });
     window.addEventListener('keydown', onKey);
+    $('merge-btn').addEventListener('click', function () { setMergeMode(!state.merge); });
     $('theme-btn').addEventListener('click', function () { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); });
     $('reset-btn').addEventListener('click', resetAll);
     $('shape-bar').addEventListener('click', function (e) {
       var b = e.target.closest('[data-shape]');
-      if (b) selectShape(b.dataset.shape);
+      if (!b) return;
+      if (state.merge) addMergeBody(b.dataset.shape);
+      else selectShape(b.dataset.shape);
     });
     var panel = $('panel');
     panel.addEventListener('input', function (e) {
       var t = e.target;
-      if (t.dataset && t.dataset.dim) onDimInput(t.dataset.dim, parseFloat(t.value));
+      if (t.dataset && t.dataset.mdim) onMergeDim(t.dataset.mdim, parseFloat(t.value));
+      else if (t.id === 'merge-unfold') { if (anim.merge) anim.merge = null; setMergeUnfold(parseFloat(t.value), false); }
+      else if (t.dataset && t.dataset.dim) onDimInput(t.dataset.dim, parseFloat(t.value));
       else if (t.id === 'unfold-range') { cancelUnfold(); setUnfold(parseFloat(t.value), true); }
       else if (t.id === 'section-range') {
         state.sectionU = parseFloat(t.value);
@@ -2402,6 +2716,41 @@
       }
     });
     panel.addEventListener('click', function (e) {
+      var mtool = e.target.closest('[data-merge-tool]');
+      if (mtool) {
+        assembly.tool = mtool.dataset.mergeTool;
+        document.querySelectorAll('[data-merge-tool]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mergeTool === assembly.tool)); });
+        renderMergeHud();
+        return;
+      }
+      var pieceBtn = e.target.closest('[data-piece]');
+      if (pieceBtn) {
+        assembly.selected = bodyOf(Number(pieceBtn.dataset.piece));
+        document.querySelectorAll('[data-piece]').forEach(function (b) { b.classList.toggle('sel', assembly.selected && Number(b.dataset.piece) === assembly.selected.uid); });
+        renderMergeDims();
+        highlightAssembly();
+        return;
+      }
+      var rotBtn = e.target.closest('[data-rot]');
+      if (rotBtn) { rotateSelected(rotBtn.dataset.rot, Number(rotBtn.dataset.deg)); return; }
+      var depthBtn = e.target.closest('[data-depth]');
+      if (depthBtn) { nudgeDepth(Number(depthBtn.dataset.depth)); return; }
+      var act = e.target.closest('[data-merge-action]');
+      if (act) {
+        if (act.dataset.mergeAction === 'delete') removeMergeBody(assembly.selected);
+        else clearAssembly();
+        return;
+      }
+      var mstep = e.target.closest('[data-mstep]');
+      if (mstep && assembly.selected) {
+        var mk = mstep.dataset.mstep;
+        var mdef = shapeById(assembly.selected.shapeId).dims.filter(function (d) { return d.key === mk; })[0];
+        onMergeDim(mk, assembly.selected.dims[mk] + Number(mstep.dataset.dir) * mdef.step);
+        return;
+      }
+      if (e.target.closest('#merge-unfold-play')) { playMergeUnfold(); return; }
+      if (e.target.closest('#merge-unfold-minus')) { if (anim.merge) anim.merge = null; setMergeUnfold(assembly.unfold - 0.05, false); return; }
+      if (e.target.closest('#merge-unfold-plus')) { if (anim.merge) anim.merge = null; setMergeUnfold(assembly.unfold + 0.05, false); return; }
       var viewBtn = e.target.closest('[data-view]');
       if (viewBtn) {
         state.view.mode = viewBtn.dataset.view;
@@ -2457,7 +2806,8 @@
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, skip: false });
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     panDrag = (e.button === 1 || e.shiftKey) ? { x: e.clientX, y: e.clientY, target: target.clone() } : null;
-    if (pointers.size >= 2) beginPinch();
+    if (pointers.size >= 2) { assembly.drag = null; beginPinch(); e.preventDefault(); return; }
+    if (!panDrag && mergePointerDown(e)) { e.preventDefault(); return; }
     e.preventDefault();
   }
   function beginPinch() {
@@ -2482,6 +2832,7 @@
     var prev = pointers.get(e.pointerId);
     if (!prev) return;
     var x = e.clientX, y = e.clientY;
+    if (mergePointerMove(e)) { pointers.set(e.pointerId, { x: x, y: y, skip: false }); e.preventDefault(); return; }
     if (pointers.size >= 2 && pinch) {
       pointers.set(e.pointerId, { x: x, y: y, skip: false });
       var pts = Array.from(pointers.values());
@@ -2525,6 +2876,7 @@
     e.preventDefault();
   }
   function onPointerUp(e) {
+    mergePointerUp(e);
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = null;
     if (pointers.size === 0) panDrag = null;
@@ -2555,7 +2907,15 @@
     else if (k === 'ArrowDown') { phi = clamp(phi + 0.06, 0.18, Math.PI - 0.18); userOrbit = true; updateCamera(); dirty = true; }
     else if (k === '+' || k === '=') { radius = clamp(radius * 0.9, 1.2, 280); userOrbit = true; updateCamera(); dirty = true; }
     else if (k === '-' || k === '_') { radius = clamp(radius * 1.1, 1.2, 280); userOrbit = true; updateCamera(); dirty = true; }
-    else if (k >= '1' && k <= '7') selectShape(SHAPES[Number(k) - 1].id);
+    else if (k >= '1' && k <= '9') {
+      var idx = Number(k) - 1;
+      if (!SHAPES[idx]) return;
+      if (state.merge) addMergeBody(SHAPES[idx].id);
+      else selectShape(SHAPES[idx].id);
+    } else if ((k === 'Backspace' || k === 'Delete') && state.merge) {
+      e.preventDefault();
+      removeMergeBody(assembly.selected);
+    }
   }
 
   function loop(now) {
@@ -2570,6 +2930,14 @@
       setUnfold(u.from + (u.to - u.from) * e, false);
       busy = true;
       if (k >= 1) anim.unfold = null;
+    }
+    if (anim.merge) {
+      var mu = anim.merge;
+      var mk = Math.min(1, (now - mu.t0) / mu.dur);
+      var me = mk < 0.5 ? 2 * mk * mk : 1 - Math.pow(-2 * mk + 2, 2) / 2;
+      setMergeUnfold(mu.from + (mu.to - mu.from) * me, true);
+      busy = true;
+      if (mk >= 1) { anim.merge = null; if (!userOrbit) fitCamera(false); }
     }
     if (state.unitCubes && current && current.cubes && current.cubes.playing) {
       var still = current.cubes.step(dt);
@@ -2736,6 +3104,36 @@
     check(left > 0 && rightP < 0, 'dikey kesit yönü');
 
     state.sectionMode = 'none';
+    mergeSelfTest().forEach(function (p) { problems.push(p); });
+    load('ucgenpiramit', { a: 4, h: 5 }, 1);
+    check(coplanarPoly(), 'üçgen piramit açılımı');
+    check(Math.abs(MATH.ucgenpiramit({ a: 4, h: 6 }).V - Math.sqrt(3) / 12 * 16 * 6) < 1e-6, 'üçgen piramit formül');
+    load('besgen', { a: 2, h: 3 }, 0);
+    check(!current.warnings.length, 'beşgen açılım parçalandı');
+    state.sectionMode = 'yatay'; state.sectionU = 0.5; applySection(true);
+    check(current.sectionInfo && current.sectionInfo.valid && Math.abs(current.sectionInfo.area - regArea(5, 2)) < 0.08, 'beşgen kesit ' + (current.sectionInfo && current.sectionInfo.area));
+    load('kesikkoni', { R: 3, r: 1, h: 2 }, 0);
+    var sideMesh = meshBySlot('yanal');
+    var spn = sideMesh.geometry.attributes.position, radErr = 0;
+    for (var si = 0; si <= 48; si++) {
+      radErr = Math.max(radErr, Math.abs(Math.hypot(spn.getX(si * 2), spn.getZ(si * 2)) - 3), Math.abs(spn.getY(si * 2) + 1));
+      radErr = Math.max(radErr, Math.abs(Math.hypot(spn.getX(si * 2 + 1), spn.getZ(si * 2 + 1)) - 1), Math.abs(spn.getY(si * 2 + 1) - 1));
+    }
+    check(radErr < 0.08, 'kesik koni ' + radErr);
+    load('yarimkure', { r: 3 }, 0);
+    var herr = 0, hs = 0;
+    current.root.traverse(function (o) {
+      if (!o.userData || o.userData.slot !== 'gore') return;
+      var hp = o.geometry.attributes.position;
+      for (var hi = 0; hi < hp.count; hi += 6) {
+        herr = Math.max(herr, Math.abs(Math.hypot(hp.getX(hi), hp.getY(hi) + 1.5, hp.getZ(hi)) - 3));
+        hs++;
+      }
+    });
+    check(hs > 0 && herr < 0.08, 'yarım küre ' + herr);
+    var hk = MATH.yarimkure({ r: 3 });
+    check(Math.abs(hk.V - 18 * Math.PI) < 1e-6 && Math.abs(hk.A - 27 * Math.PI) < 1e-6, 'yarım küre formül');
+    state.sectionMode = 'none';
     selectShape('kup');
     var text = $('formula-box').textContent || '';
     check(text.indexOf('64') >= 0 && text.indexOf('96') >= 0, 'formül metni');
@@ -2803,6 +3201,2020 @@
     return c ? score / c : 0;
   }
 
+
+function vec(x, y, z) { return { x: x, y: y, z: z }; }
+function add3(a, b) { return { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }; }
+function sub3(a, b) { return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }; }
+function mul3(a, s) { return { x: a.x * s, y: a.y * s, z: a.z * s }; }
+function dot3(a, b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+function cross3(a, b) {
+  return { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x };
+}
+function len3(a) { return Math.hypot(a.x, a.y, a.z); }
+function norm3(a) { var l = len3(a) || 1; return mul3(a, 1 / l); }
+function lerp3(a, b, t) { return add3(a, mul3(sub3(b, a), t)); }
+function clone3(a) { return { x: a.x, y: a.y, z: a.z }; }
+
+function area2(poly) {
+  var s = 0;
+  for (var i = 0; i < poly.length; i++) {
+    var a = poly[i], b = poly[(i + 1) % poly.length];
+    s += a.x * b.y - b.x * a.y;
+  }
+  return s / 2;
+}
+function clean2(poly) {
+  var out = [];
+  for (var i = 0; i < poly.length; i++) {
+    var p = poly[i];
+    var q = out[out.length - 1];
+    if (!q || Math.hypot(p.x - q.x, p.y - q.y) > 1e-7) out.push({ x: p.x, y: p.y });
+  }
+  if (out.length > 2 && Math.hypot(out[0].x - out[out.length - 1].x, out[0].y - out[out.length - 1].y) < 1e-7) out.pop();
+  return out;
+}
+function ensureCCW(poly) {
+  var p = clean2(poly);
+  if (area2(p) < 0) p.reverse();
+  return p;
+}
+function cross2(a, b, c) { return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); }
+function pointInConvex(p, poly) {
+  for (var i = 0; i < poly.length; i++) {
+    var a = poly[i], b = poly[(i + 1) % poly.length];
+    if (cross2(a, b, p) < -1e-8) return false;
+  }
+  return true;
+}
+function pointInTri(p, a, b, c) {
+  var c1 = cross2(a, b, p), c2 = cross2(b, c, p), c3 = cross2(c, a, p);
+  var hasNeg = c1 < -1e-10 || c2 < -1e-10 || c3 < -1e-10;
+  var hasPos = c1 > 1e-10 || c2 > 1e-10 || c3 > 1e-10;
+  return !(hasNeg && hasPos);
+}
+function segHit(a, b, c, d) {
+  var r = { x: b.x - a.x, y: b.y - a.y };
+  var s = { x: d.x - c.x, y: d.y - c.y };
+  var den = r.x * s.y - r.y * s.x;
+  if (Math.abs(den) < 1e-12) return null;
+  var q = { x: c.x - a.x, y: c.y - a.y };
+  var t = (q.x * s.y - q.y * s.x) / den;
+  var u = (q.x * r.y - q.y * r.x) / den;
+  if (t < -1e-8 || t > 1 + 1e-8 || u < -1e-8 || u > 1 + 1e-8) return null;
+  return { t: t, p: { x: a.x + t * r.x, y: a.y + t * r.y } };
+}
+function lineHit(a, b, c, d) {
+  var r = { x: b.x - a.x, y: b.y - a.y };
+  var s = { x: d.x - c.x, y: d.y - c.y };
+  var den = r.x * s.y - r.y * s.x;
+  if (Math.abs(den) < 1e-12) return null;
+  var q = { x: c.x - a.x, y: c.y - a.y };
+  var t = (q.x * s.y - q.y * s.x) / den;
+  if (t < -1e-8 || t > 1 + 1e-8) return null;
+  return { t: t, p: { x: a.x + t * r.x, y: a.y + t * r.y } };
+}
+function intersectConvex(subject, clip) {
+  var output = subject.map(function (p) { return { x: p.x, y: p.y }; });
+  if (output.length < 3 || clip.length < 3) return [];
+  for (var i = 0; i < clip.length; i++) {
+    var a = clip[i], b = clip[(i + 1) % clip.length];
+    var input = output;
+    output = [];
+    if (!input.length) return [];
+    for (var j = 0; j < input.length; j++) {
+      var p = input[j], q = input[(j + 1) % input.length];
+      var pin = cross2(a, b, p) >= -1e-8;
+      var qin = cross2(a, b, q) >= -1e-8;
+      if (qin) {
+        if (!pin) {
+          var h = lineHit(p, q, a, b);
+          if (h) output.push(h.p);
+        }
+        output.push(q);
+      } else if (pin) {
+        var h2 = lineHit(p, q, a, b);
+        if (h2) output.push(h2.p);
+      }
+    }
+  }
+  return clean2(output);
+}
+function k2(p) { return Math.round(p.x * 1e5) + ',' + Math.round(p.y * 1e5); }
+function edgeParts(a, b, clip) {
+  var events = [{ t: 0, p: { x: a.x, y: a.y } }, { t: 1, p: { x: b.x, y: b.y } }];
+  for (var i = 0; i < clip.length; i++) {
+    var h = segHit(a, b, clip[i], clip[(i + 1) % clip.length]);
+    if (h && h.t > 1e-7 && h.t < 1 - 1e-7) events.push(h);
+  }
+  events.sort(function (p, q) { return p.t - q.t; });
+  var uniq = [];
+  events.forEach(function (e) {
+    if (!uniq.length || Math.abs(e.t - uniq[uniq.length - 1].t) > 1e-7) uniq.push(e);
+  });
+  var parts = [];
+  for (var j = 0; j < uniq.length - 1; j++) {
+    if (uniq[j + 1].t - uniq[j].t < 1e-7) continue;
+    var tm = (uniq[j].t + uniq[j + 1].t) / 2;
+    var pm = { x: a.x + (b.x - a.x) * tm, y: a.y + (b.y - a.y) * tm };
+    parts.push({ a: uniq[j].p, b: uniq[j + 1].p, inside: pointInConvex(pm, clip) });
+  }
+  return parts;
+}
+function stitch(segs) {
+  var map = {};
+  segs.forEach(function (s, i) {
+    s.i = i;
+    var k = k2(s.a);
+    (map[k] = map[k] || []).push(s);
+  });
+  var used = {};
+  var loops = [];
+  for (var i = 0; i < segs.length; i++) {
+    if (used[i]) continue;
+    var loop = [{ x: segs[i].a.x, y: segs[i].a.y }];
+    var cur = segs[i];
+    used[i] = true;
+    var guard = 0;
+    var closed = false;
+    while (guard++ < segs.length + 3) {
+      if (k2(cur.b) === k2(loop[0])) { closed = true; break; }
+      loop.push({ x: cur.b.x, y: cur.b.y });
+      var nexts = map[k2(cur.b)] || [];
+      var found = null;
+      for (var n = 0; n < nexts.length; n++) if (!used[nexts[n].i]) { found = nexts[n]; break; }
+      if (!found) break;
+      used[found.i] = true;
+      cur = found;
+    }
+    if (closed && loop.length >= 3) loops.push(clean2(loop));
+    else return null;
+  }
+  return loops;
+}
+function segmentClearOfHole(a, h, hole) {
+  for (var i = 0; i < hole.length; i++) {
+    var c = hole[i], d = hole[(i + 1) % hole.length];
+    if (k2(h) === k2(c) || k2(h) === k2(d)) continue;
+    var hit = segHit(a, h, c, d);
+    if (!hit) continue;
+    if (hit.t > 1e-5 && hit.t < 1 - 1e-5) return false;
+  }
+  var mid = { x: (a.x + h.x) / 2, y: (a.y + h.y) / 2 };
+  if (pointInConvex(mid, hole) && !onBoundary(mid, hole)) return false;
+  return true;
+}
+function onBoundary(p, poly) {
+  for (var i = 0; i < poly.length; i++) {
+    var a = poly[i], b = poly[(i + 1) % poly.length];
+    var ab = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    var cr = Math.abs(cross2(a, b, p));
+    if (cr / ab > 1e-5) continue;
+    var dot = (p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y);
+    if (dot >= -1e-5 && dot <= ab * ab + 1e-5) return true;
+  }
+  return false;
+}
+function pointStrictInConvex(p, poly) {
+  if (onBoundary(p, poly)) return false;
+  return pointInConvex(p, poly);
+}
+function diffConvex(subject, clip) {
+  var A = ensureCCW(subject), B = ensureCCW(clip);
+  if (A.length < 3 || B.length < 3) return [{ outer: A, holes: [] }];
+  var inter = intersectConvex(A, B);
+  if (inter.length < 3 || Math.abs(area2(inter)) < 1e-8) return [{ outer: A, holes: [] }];
+  if (Math.abs(area2(inter)) >= Math.abs(area2(A)) - 1e-5) return [];
+  var bInside = B.every(function (p) { return pointInConvex(p, A); });
+  var aStrict = A.some(function (p) { return pointInConvex(p, B) && !onBoundary(p, B); });
+  if (bInside && !aStrict) return [{ outer: A, holes: [ensureCCW(B).slice().reverse()] }];
+  var segs = [];
+  function add(poly, other, reverse, wantInside) {
+    for (var i = 0; i < poly.length; i++) {
+      var a = poly[i], b = poly[(i + 1) % poly.length];
+      var parts = edgeParts(a, b, other);
+      parts.forEach(function (part) {
+        if (part.inside !== wantInside) return;
+        if (reverse) segs.push({ a: part.b, b: part.a });
+        else segs.push({ a: part.a, b: part.b });
+      });
+    }
+  }
+  add(A, B, false, false);
+  // B'nin yalnızca A'nın içindeki kenarları yeni sınırdır; A'nın sınırına yapışık olanlar değil.
+  var strictSegs = [];
+  for (var bi = 0; bi < B.length; bi++) {
+    var ba = B[bi], bb = B[(bi + 1) % B.length];
+    var parts = edgeParts(ba, bb, A);
+    parts.forEach(function (part) {
+      var mid = { x: (part.a.x + part.b.x) / 2, y: (part.a.y + part.b.y) / 2 };
+      if (!pointStrictInConvex(mid, A)) return;
+      strictSegs.push({ a: part.b, b: part.a });
+    });
+  }
+  segs = segs.concat(strictSegs);
+  var loops = stitch(segs);
+  if (!loops || !loops.length) return null;
+  return loops.map(function (loop) { return { outer: ensureCCW(loop), holes: [] }; });
+}
+function triangulate(poly) {
+  var p = ensureCCW(poly);
+  if (p.length < 3) return [];
+  if (p.length === 3) return [p];
+  var idx = p.map(function (_, i) { return i; });
+  var tris = [];
+  var guard = 0;
+  while (idx.length > 3 && guard++ < p.length * p.length) {
+    var clipped = false;
+    for (var i = 0; i < idx.length; i++) {
+      var i0 = idx[(i + idx.length - 1) % idx.length];
+      var i1 = idx[i];
+      var i2 = idx[(i + 1) % idx.length];
+      if (cross2(p[i0], p[i1], p[i2]) <= 1e-10) continue;
+      var ear = true;
+      for (var k = 0; k < idx.length; k++) {
+        var j = idx[k];
+        if (j === i0 || j === i1 || j === i2) continue;
+        if (pointInTri(p[j], p[i0], p[i1], p[i2])) { ear = false; break; }
+      }
+      if (!ear) continue;
+      tris.push([p[i0], p[i1], p[i2]]);
+      idx.splice(i, 1);
+      clipped = true;
+      break;
+    }
+    if (!clipped) return null;
+  }
+  if (idx.length === 3) tris.push([p[idx[0]], p[idx[1]], p[idx[2]]]);
+  return tris;
+}
+function polyOverlapArea(p, q) {
+  if (!p || !q || p.length < 3 || q.length < 3) return 0;
+  var tp = p.length === 3 ? [p] : triangulate(p);
+  var tq = q.length === 3 ? [q] : triangulate(q);
+  if (!tp || !tq) return 0;
+  var area = 0;
+  for (var i = 0; i < tp.length; i++) for (var j = 0; j < tq.length; j++) {
+    var inter = intersectConvex(tp[i], tq[j]);
+    if (inter.length >= 3) area += Math.abs(area2(inter));
+  }
+  return area;
+}
+function regionOverlap(A, B) {
+  function loops(L1, L2) {
+    var s = 0;
+    for (var i = 0; i < L1.length; i++) for (var j = 0; j < L2.length; j++) s += polyOverlapArea(L1[i], L2[j]);
+    return s;
+  }
+  var oa = [A.outer], ob = [B.outer];
+  var ha = A.holes || [], hb = B.holes || [];
+  return Math.max(0, loops(oa, ob) - loops(oa, hb) - loops(ha, ob) + loops(ha, hb));
+}
+
+function avgPts(pts) {
+  var s = { x: 0, y: 0, z: 0 };
+  pts.forEach(function (p) { s.x += p.x; s.y += p.y; s.z += p.z; });
+  return mul3(s, 1 / pts.length);
+}
+function orientFace(pts, interior) {
+  var n = norm3(cross3(sub3(pts[1], pts[0]), sub3(pts[2], pts[0])));
+  var c = avgPts(pts);
+  var copy = pts.map(clone3);
+  if (dot3(n, sub3(c, interior)) < 0) { copy.reverse(); n = mul3(n, -1); c = avgPts(copy); }
+  var area = 0;
+  for (var i = 0; i < copy.length; i++) area += len3(cross3(sub3(copy[i], copy[0]), sub3(copy[(i + 1) % copy.length], copy[0])));
+  area *= 0.5;
+  return { pts: copy, normal: n, center: c, area: area, holes: [] };
+}
+function faceBasis(face) {
+  var o = face.pts[0];
+  var x = norm3(sub3(face.pts[1], o));
+  x = norm3(sub3(x, mul3(face.normal, dot3(x, face.normal))));
+  var y = cross3(face.normal, x);
+  return { o: o, x: x, y: y, z: face.normal };
+}
+function to2(p, b) {
+  var d = sub3(p, b.o);
+  return { x: dot3(d, b.x), y: dot3(d, b.y) };
+}
+function to3(p, b) { return add3(b.o, add3(mul3(b.x, p.x), mul3(b.y, p.y))); }
+function projectFace(face, basis) {
+  return ensureCCW(face.pts.map(function (p) { return to2(p, basis); }));
+}
+function overlap3D(fa, fb) {
+  var ba = faceBasis(fa);
+  var A = { outer: projectFace(fa, ba), holes: (fa.holes3 || []).map(function (h) { return ensureCCW(h.map(function (p) { return to2(p, ba); })).reverse(); }) };
+  var Bpts = fb.pts.map(function (p) {
+    var d = sub3(p, ba.o);
+    return to2(add3(ba.o, sub3(d, mul3(ba.z, dot3(d, ba.z)))), ba);
+  });
+  var B = { outer: ensureCCW(Bpts), holes: [] };
+  return regionOverlap(A, B);
+}
+
+function quatFromTo(vFrom, vTo) {
+  var r = dot3(vFrom, vTo) + 1;
+  var q;
+  if (r < 1e-8) {
+    if (Math.abs(vFrom.x) > Math.abs(vFrom.z)) q = { x: -vFrom.y, y: vFrom.x, z: 0, w: 0 };
+    else q = { x: 0, y: -vFrom.z, z: vFrom.y, w: 0 };
+  } else {
+    var c = cross3(vFrom, vTo);
+    q = { x: c.x, y: c.y, z: c.z, w: r };
+  }
+  var l = Math.hypot(q.x, q.y, q.z, q.w) || 1;
+  return { x: q.x / l, y: q.y / l, z: q.z / l, w: q.w / l };
+}
+function mulQ(a, b) {
+  return {
+    x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+    y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+    z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+    w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z
+  };
+}
+function applyQ(q, v) {
+  var x = v.x, y = v.y, z = v.z;
+  var qx = q.x, qy = q.y, qz = q.z, qw = q.w;
+  var ix = qw * x + qy * z - qz * y;
+  var iy = qw * y + qz * x - qx * z;
+  var iz = qw * z + qx * y - qy * x;
+  var iw = -qx * x - qy * y - qz * z;
+  return {
+    x: ix * qw + iw * -qx + iy * -qz - iz * -qy,
+    y: iy * qw + iw * -qy + iz * -qx - ix * -qz,
+    z: iz * qw + iw * -qz + ix * -qy - iy * -qx
+  };
+}
+function rodrigues(p, axis, angle) {
+  var c = Math.cos(angle), s = Math.sin(angle);
+  return add3(add3(mul3(p, c), mul3(cross3(axis, p), s)), mul3(axis, dot3(axis, p) * (1 - c)));
+}
+
+function regPoly(n, side, y) {
+  var R = side / (2 * Math.sin(Math.PI / n));
+  var pts = [];
+  for (var i = 0; i < n; i++) {
+    var ang = -Math.PI / 2 + Math.PI / n + i * 2 * Math.PI / n;
+    pts.push(vec(R * Math.cos(ang), y, R * Math.sin(ang)));
+  }
+  return pts;
+}
+function pushFace(faces, pts, interior, extra) {
+  var f = orientFace(pts, interior);
+  if (extra) Object.keys(extra).forEach(function (k) { f[k] = extra[k]; });
+  faces.push(f);
+  return f;
+}
+function sideQuads(bot, top, interior, name) {
+  var faces = [];
+  var n = bot.length;
+  for (var i = 0; i < n; i++) {
+    var b0 = bot[i], b1 = bot[(i + 1) % n], t1 = top[(i + 1) % n], t0 = top[i];
+    faces.push(orientFace([b0, b1, t1, t0], interior));
+    faces[faces.length - 1].name = name + ' ' + (i + 1);
+    faces[faces.length - 1].role = 'yan';
+  }
+  return faces;
+}
+
+function solidFaces(id, dims) {
+  var faces = [];
+  if (id === 'kup' || id === 'prizma') {
+    var a = dims.a, b = id === 'kup' ? a : dims.b, h = id === 'kup' ? a : dims.h;
+    var x = a / 2, y = h / 2, z = b / 2, o = vec(0, 0, 0);
+    pushFace(faces, [vec(-x, -y, -z), vec(x, -y, -z), vec(x, -y, z), vec(-x, -y, z)], o, { name: 'Alt taban', role: 'taban' });
+    pushFace(faces, [vec(-x, y, -z), vec(-x, y, z), vec(x, y, z), vec(x, y, -z)], o, { name: 'Üst taban', role: 'ust' });
+    pushFace(faces, [vec(-x, -y, z), vec(x, -y, z), vec(x, y, z), vec(-x, y, z)], o, { name: 'Ön yüz', role: 'yan' });
+    pushFace(faces, [vec(x, -y, -z), vec(-x, -y, -z), vec(-x, y, -z), vec(x, y, -z)], o, { name: 'Arka yüz', role: 'yan' });
+    pushFace(faces, [vec(x, -y, z), vec(x, -y, -z), vec(x, y, -z), vec(x, y, z)], o, { name: 'Sağ yüz', role: 'yan' });
+    pushFace(faces, [vec(-x, -y, -z), vec(-x, -y, z), vec(-x, y, z), vec(-x, y, -z)], o, { name: 'Sol yüz', role: 'yan' });
+    return faces;
+  }
+  if (id === 'ucgen') {
+    var ta = dims.a, tb = dims.b, th = dims.h;
+    var shift = vec(ta / 2, th / 2, tb / 2);
+    function P(x, y, z) { return vec(x - shift.x, y - shift.y, z - shift.z); }
+    var o = vec(ta / 3 - ta / 2, 0, tb / 3 - tb / 2);
+    pushFace(faces, [P(0, 0, 0), P(ta, 0, 0), P(0, 0, tb)], o, { name: 'Alt taban', role: 'taban' });
+    pushFace(faces, [P(0, th, 0), P(0, th, tb), P(ta, th, 0)], o, { name: 'Üst taban', role: 'ust' });
+    pushFace(faces, [P(0, 0, 0), P(0, th, 0), P(ta, th, 0), P(ta, 0, 0)], o, { name: 'Yan yüz a', role: 'yan' });
+    pushFace(faces, [P(0, 0, tb), P(0, 0, 0), P(0, th, 0), P(0, th, tb)], o, { name: 'Yan yüz b', role: 'yan' });
+    pushFace(faces, [P(ta, 0, 0), P(ta, th, 0), P(0, th, tb), P(0, 0, tb)], o, { name: 'Yan yüz c', role: 'yan' });
+    return faces;
+  }
+  if (id === 'piramit') {
+    var pa = dims.a, ph = dims.h, o2 = vec(0, 0, 0);
+    var yb = -ph / 2, yt = ph / 2, s = pa / 2;
+    var base = [vec(-s, yb, -s), vec(s, yb, -s), vec(s, yb, s), vec(-s, yb, s)];
+    var apex = vec(0, yt, 0);
+    pushFace(faces, base, o2, { name: 'Taban', role: 'taban' });
+    for (var i = 0; i < 4; i++) {
+      pushFace(faces, [base[i], base[(i + 1) % 4], apex], o2, { name: 'Yan yüz ' + (i + 1), role: 'yan' });
+    }
+    return faces;
+  }
+  if (id === 'ucgenpiramit') {
+    var a = dims.a, h = dims.h;
+    var R = a / Math.sqrt(3);
+    var base = [];
+    for (var i = 0; i < 3; i++) {
+      var ang = -Math.PI / 2 + i * 2 * Math.PI / 3;
+      base.push(vec(R * Math.cos(ang), -h / 2, R * Math.sin(ang)));
+    }
+    var apex = vec(0, h / 2, 0), o = vec(0, 0, 0);
+    pushFace(faces, base, o, { name: 'Taban', role: 'taban' });
+    for (var k = 0; k < 3; k++) pushFace(faces, [base[k], base[(k + 1) % 3], apex], o, { name: 'Yan yüz ' + (k + 1), role: 'yan' });
+    return faces;
+  }
+  if (id === 'besgen' || id === 'altigen') {
+    var n = id === 'besgen' ? 5 : 6;
+    var side = dims.a, hh = dims.h;
+    var bot = regPoly(n, side, -hh / 2);
+    var top = regPoly(n, side, hh / 2);
+    var o = vec(0, 0, 0);
+    pushFace(faces, bot, o, { name: 'Alt taban', role: 'taban' });
+    pushFace(faces, top.slice().reverse(), o, { name: 'Üst taban', role: 'ust' });
+    return faces.concat(sideQuads(bot, top, o, 'Yan yüz'));
+  }
+  if (id === 'kesikpiramit') {
+    var ba = dims.a, bb = dims.b, kh = dims.h, o = vec(0, 0, 0);
+    var bot = regPoly(4, ba, -kh / 2), top = regPoly(4, bb, kh / 2);
+    pushFace(faces, bot, o, { name: 'Alt taban', role: 'taban' });
+    pushFace(faces, top.slice().reverse(), o, { name: 'Üst taban', role: 'ust' });
+    return faces.concat(sideQuads(bot, top, o, 'Yan yüz'));
+  }
+  if (id === 'silindir' || id === 'koni' || id === 'kesikkoni') {
+    var seg = 24;
+    var R = id === 'koni' ? dims.r : (id === 'silindir' ? dims.r : dims.R);
+    var r = id === 'koni' ? 0 : (id === 'silindir' ? dims.r : dims.r);
+    var h = dims.h;
+    var o = vec(0, 0, 0);
+    var bot = [], top = [];
+    for (var i = 0; i < seg; i++) {
+      var th = (i / seg) * Math.PI * 2;
+      bot.push(vec(R * Math.cos(th), -h / 2, R * Math.sin(th)));
+      top.push(vec(r * Math.cos(th), h / 2, r * Math.sin(th)));
+    }
+    if (R > 1e-6) pushFace(faces, bot, o, { name: 'Alt taban', role: 'taban', disc: { r: R, center: vec(0, -h / 2, 0), normal: vec(0, -1, 0) } });
+    if (r > 1e-6) pushFace(faces, top.slice().reverse(), o, { name: 'Üst taban', role: 'ust', disc: { r: r, center: vec(0, h / 2, 0), normal: vec(0, 1, 0) } });
+    if (id === 'koni') {
+      var apex = vec(0, h / 2, 0);
+      for (var i = 0; i < seg; i++) pushFace(faces, [bot[i], bot[(i + 1) % seg], apex], o, { name: 'Yanal', role: 'yanal' });
+    } else {
+      var quads = sideQuads(bot, top, o, 'Yanal');
+      quads.forEach(function (f) { f.role = 'yanal'; });
+      return faces.concat(quads);
+    }
+    return faces;
+  }
+  if (id === 'kure' || id === 'yarimkure') {
+    var rad = dims.r;
+    var segs = 12, stacks = id === 'kure' ? 6 : 4;
+    var phi0 = 0, phi1 = id === 'kure' ? Math.PI : Math.PI / 2;
+    var yShift = id === 'yarimkure' ? -rad / 2 : 0;
+    var o = id === 'yarimkure' ? vec(0, rad / 4, 0) : vec(0, 0, 0);
+    var rings = [];
+    for (var j = 0; j <= stacks; j++) {
+      var phi = phi0 + (phi1 - phi0) * j / stacks;
+      var ring = [];
+      var rr = rad * Math.sin(phi);
+      var yy = yShift + (id === 'yarimkure' ? rad * Math.cos(phi) : rad * Math.cos(phi));
+      if (id === 'yarimkure') yy = -rad / 2 + rad * Math.cos(phi);
+      if (id === 'kure') yy = rad * Math.cos(phi);
+      for (var i = 0; i < segs; i++) {
+        var th = (i / segs) * Math.PI * 2;
+        ring.push(vec(rr * Math.cos(th), yy, rr * Math.sin(th)));
+      }
+      rings.push(ring);
+    }
+    if (Math.abs(phi0) < 1e-6) {
+      var apex = rings[0][0];
+      for (var i = 0; i < segs; i++) pushFace(faces, [apex, rings[1][(i + 1) % segs], rings[1][i]], o, { name: 'Yüzey', role: 'kure' });
+    }
+    for (var j = (Math.abs(phi0) < 1e-6 ? 1 : 0); j < stacks - (Math.abs(phi1 - Math.PI) < 1e-6 ? 1 : 0); j++) {
+      for (var i = 0; i < segs; i++) {
+        pushFace(faces, [rings[j][i], rings[j][(i + 1) % segs], rings[j + 1][(i + 1) % segs], rings[j + 1][i]], o, { name: 'Yüzey', role: 'kure' });
+      }
+    }
+    if (Math.abs(phi1 - Math.PI) < 1e-6) {
+      var south = rings[stacks][0];
+      var prev = rings[stacks - 1];
+      for (var i = 0; i < segs; i++) pushFace(faces, [south, prev[i], prev[(i + 1) % segs]], o, { name: 'Yüzey', role: 'kure' });
+    }
+    if (id === 'yarimkure') {
+      var disc = rings[stacks].slice();
+      pushFace(faces, disc, o, { name: 'Taban', role: 'taban', disc: { r: rad, center: vec(0, -rad / 2, 0), normal: vec(0, -1, 0) } });
+    }
+    return faces;
+  }
+  throw new Error('unknown ' + id);
+}
+
+function sharedSegment(pa, pb) {
+  var best = null;
+  for (var i = 0; i < pa.length; i++) {
+    var a0 = pa[i], a1 = pa[(i + 1) % pa.length];
+    var d = norm3(sub3(a1, a0));
+    var elen = len3(sub3(a1, a0));
+    if (elen < 1e-6) continue;
+    for (var j = 0; j < pb.length; j++) {
+      var b0 = pb[j], b1 = pb[(j + 1) % pb.length];
+      if (len3(cross3(d, sub3(b1, b0))) > 1e-4 * (len3(sub3(b1, b0)) + 1e-6)) continue;
+      if (len3(cross3(sub3(b0, a0), d)) > 1e-4) continue;
+      function tOf(p) { return dot3(sub3(p, a0), d); }
+      var t0 = 0, t1 = tOf(a1), s0 = tOf(b0), s1 = tOf(b1);
+      var lo = Math.max(Math.min(t0, t1), Math.min(s0, s1));
+      var hi = Math.min(Math.max(t0, t1), Math.max(s0, s1));
+      if (hi - lo < 1e-3) continue;
+      if (!best || hi - lo > best.len) best = { A: add3(a0, mul3(d, lo)), B: add3(a0, mul3(d, hi)), len: hi - lo, axis: d };
+    }
+  }
+  return best;
+}
+function perp(v, axis) { return sub3(v, mul3(axis, dot3(v, axis))); }
+function faceLoops(face) { return [face.pts].concat(face.holes || []); }
+function sharedSegmentFaces(parent, child) {
+  var best = null;
+  faceLoops(parent).forEach(function (pa) {
+    faceLoops(child).forEach(function (pb) {
+      var s = sharedSegment(pa, pb);
+      if (s && (!best || s.len > best.len)) best = s;
+    });
+  });
+  return best;
+}
+function computeAng(parent, child, edge) {
+  var axis = edge.axis;
+  var vc = perp(sub3(child.center, edge.A), axis);
+  if (len3(vc) < 1e-8) return 0;
+  var material = cross3(parent.normal, axis);
+  if (len3(material) < 1e-8) return 0;
+  var outDir = mul3(norm3(material), -1);
+  return Math.atan2(dot3(cross3(norm3(vc), norm3(outDir)), axis), dot3(norm3(vc), norm3(outDir)));
+}
+
+function regionArea(reg) {
+  var a = Math.abs(area2(reg.outer));
+  (reg.holes || []).forEach(function (h) { a -= Math.abs(area2(h)); });
+  return Math.max(0, a);
+}
+function layoutNets(faces) {
+  var unused = faces.map(function (_, i) { return i; });
+  var pieces = [];
+  function pointsOf(nodeList, index, t) {
+    var node = nodeList[index];
+    var local = node.local;
+    var cur = local.map(function (p) {
+      if (!node.pivot) return p;
+      return add3(node.pivot.pos, rodrigues(p, node.pivot.axis, node.pivot.ang * t));
+    });
+    if (node.parent < 0) return cur;
+    var parentPts = pointsOf(nodeList, node.parent, t);
+    return cur.map(function (p) { return childLocalToModel(nodeList, node.parent, p, t); });
+  }
+  function childLocalToModel(nodeList, index, p, t) {
+    var node = nodeList[index];
+    var cur = p;
+    while (node) {
+      if (node.pivot) cur = add3(node.pivot.pos, rodrigues(cur, node.pivot.axis, node.pivot.ang * t));
+      if (node.parent < 0) break;
+      node = nodeList[node.parent];
+    }
+    return cur;
+  }
+  while (unused.length) {
+    var root = unused[0];
+    var nodes = [];
+    nodes[root] = {
+      face: root, parent: -1,
+      local: faces[root].pts.map(clone3),
+      localHoles: (faces[root].holes || []).map(function (h) { return h.map(clone3); }),
+      pivot: null
+    };
+    var placed = [root];
+    unused = unused.filter(function (i) { return i !== root; });
+    var guard = 0;
+    while (guard++ < faces.length + 2) {
+      var best = null;
+      for (var ui = 0; ui < unused.length; ui++) {
+        var fi = unused[ui];
+        for (var pi = 0; pi < placed.length; pi++) {
+          var parentI = placed[pi];
+          var edge = sharedSegmentFaces(faces[parentI], faces[fi]);
+          if (!edge) continue;
+          var ang = computeAng(faces[parentI], faces[fi], edge);
+          var parentPivotPos = nodes[parentI].pivot ? nodes[parentI].pivot.pos : vec(0, 0, 0);
+          // position of this hinge in parent local space
+          var posInParent = nodes[parentI].pivot || nodes[parentI].parent >= 0
+            ? worldToLocal(nodes, parentI, edge.A)
+            : edge.A;
+          var trial = {
+            face: fi, parent: parentI,
+            local: faces[fi].pts.map(function (p) { return sub3(p, edge.A); }),
+            localHoles: (faces[fi].holes || []).map(function (h) { return h.map(function (p) { return sub3(p, edge.A); }); }),
+            pivot: { pos: posInParent, axis: edge.axis, ang: ang, A: edge.A }
+          };
+          var tmp = nodes.slice();
+          tmp[fi] = trial;
+          var flat = pointsOf(tmp, fi, 1);
+          var rootFlat = pointsOf(tmp, placed[0], 1);
+          var basis = frameFrom(rootFlat);
+          var regF = regionAt(tmp, fi, 1, basis);
+          var hit = false;
+          for (var k = 0; k < placed.length; k++) {
+            var regP = regionAt(tmp, placed[k], 1, basis);
+            var ov = regionOverlap(regF, regP);
+            var amin = Math.min(regionArea(regF), regionArea(regP));
+            if (ov > Math.max(0.02, 0.004 * amin)) { hit = true; break; }
+          }
+          if (hit) continue;
+          var score = Math.abs(ang) - edge.len * 0.001;
+          if (!best || score < best.score) best = { fi: fi, trial: trial, score: score };
+        }
+      }
+      if (!best) break;
+      nodes[best.fi] = best.trial;
+      placed.push(best.fi);
+      unused = unused.filter(function (i) { return i !== best.fi; });
+    }
+    pieces.push({ root: placed[0], nodes: nodes, placed: placed, pointsOf: pointsOf });
+  }
+  return pieces;
+
+  function worldToLocal(nodes, index, worldPt) {
+    // Inverse of childLocalToModel at t=0 (identity rotations): walk pivots
+    // At t=0, model = nested translation only.
+    // local chain: start from world, subtract pivots from root down? 
+    // We'll compute by inverting the t=0 transform which is pure translations along the chain.
+    var chain = [];
+    var n = nodes[index];
+    while (n) {
+      chain.push(n);
+      if (n.parent < 0) break;
+      n = nodes[n.parent];
+    }
+    chain.reverse();
+    // At t=0, model point of a local point p of `index` is p plus sum of pivot positions along the chain? 
+    // Let's use the forward function on basis vectors... simpler: binary not.
+    // Forward at t=0:
+    // cur starts as local p
+    // for each node from index up to root: if pivot cur = pivot.pos + cur
+    // So model = p + sum of pivot.pos along the chain from index to root.
+    // Therefore local = world - sum of those pivot positions.
+    var sum = vec(0, 0, 0);
+    var node = nodes[index];
+    while (node) {
+      if (node.pivot) sum = add3(sum, node.pivot.pos);
+      if (node.parent < 0) break;
+      node = nodes[node.parent];
+    }
+    return sub3(worldPt, sum);
+  }
+  function regionAt(nodeList, index, t, basis) {
+    var node = nodeList[index];
+    var outer = ensureCCW(pointsOf(nodeList, index, t).map(function (p) { return to2(p, basis); }));
+    var holes = (node.localHoles || []).map(function (h) {
+      var world = h.map(function (p) {
+        var cur = node.pivot ? add3(node.pivot.pos, rodrigues(p, node.pivot.axis, node.pivot.ang * t)) : p;
+        if (node.parent < 0) return cur;
+        return childLocalToModel(nodeList, node.parent, cur, t);
+      });
+      return ensureCCW(world.map(function (p) { return to2(p, basis); }));
+    });
+    return { outer: outer, holes: holes };
+  }
+  function frameFrom(pts) {
+    var o = pts[0];
+    var x = norm3(sub3(pts[1], o));
+    var best = pts[2], bestD = 0;
+    for (var i = 2; i < pts.length; i++) {
+      var d = len3(cross3(x, sub3(pts[i], o)));
+      if (d > bestD) { bestD = d; best = pts[i]; }
+    }
+    var z = norm3(cross3(x, sub3(best, o)));
+    var y = cross3(z, x);
+    return { o: o, x: x, y: y, z: z };
+  }
+}
+
+
+  function regArea(n, side) { return (n * side * side) / (4 * Math.tan(Math.PI / n)); }
+  function shiftFacesY(faces, dy) {
+    return faces.map(function (f) {
+      function sy(p) { return vec(p.x, p.y + dy, p.z); }
+      var g = {
+        pts: f.pts.map(sy), holes: (f.holes || []).map(function (h) { return h.map(sy); }),
+        normal: clone3(f.normal), center: sy(f.center), area: f.area, name: f.name, role: f.role
+      };
+      if (f.disc) g.disc = { r: f.disc.r, center: sy(f.disc.center), normal: clone3(f.disc.normal) };
+      if (f.areaExact) g.areaExact = f.areaExact;
+      return g;
+    });
+  }
+  function standingFaces(id, dims) {
+    return shiftFacesY(solidFaces(id, dims), (Number(dims.h) || 0) / 2);
+  }
+  function faceAreaOf(f) { return f.areaExact || f.area; }
+  function cutSolid(faces, point, normal) {
+    var n = norm3(normal);
+    var hits = [];
+    faces.forEach(function (f) {
+      faceLoops(f).forEach(function (loop) {
+        for (var i = 0; i < loop.length; i++) {
+          var a = loop[i], b = loop[(i + 1) % loop.length];
+          var ab = sub3(b, a);
+          var den = dot3(ab, n);
+          if (Math.abs(den) < 1e-8) continue;
+          var t = dot3(sub3(point, a), n) / den;
+          if (t < -1e-4 || t > 1 + 1e-4) continue;
+          hits.push(add3(a, mul3(ab, Math.max(0, Math.min(1, t)))));
+        }
+      });
+    });
+    var uniq = [];
+    hits.forEach(function (p) {
+      if (!uniq.some(function (q) { return len3(sub3(p, q)) < 1e-3; })) uniq.push(p);
+    });
+    if (uniq.length < 3) return null;
+    var c = avgPts(uniq);
+    var ref = Math.abs(n.y) < 0.9 ? vec(0, 1, 0) : vec(1, 0, 0);
+    var x = norm3(cross3(ref, n));
+    var y = cross3(n, x);
+    uniq.sort(function (a, b) {
+      return Math.atan2(dot3(sub3(a, c), y), dot3(sub3(a, c), x)) - Math.atan2(dot3(sub3(b, c), y), dot3(sub3(b, c), x));
+    });
+    var area = 0;
+    for (var i = 0; i < uniq.length; i++) {
+      var p = uniq[i], q = uniq[(i + 1) % uniq.length];
+      area += dot3(sub3(p, c), x) * dot3(sub3(q, c), y) - dot3(sub3(q, c), x) * dot3(sub3(p, c), y);
+    }
+    return { poly: uniq, area: Math.abs(area) / 2, point: point, normal: { x: n.x, y: n.y, z: n.z } };
+  }
+  function polyGeometry(outer, holes, normal) {
+    holes = holes || [];
+    function fan() {
+      var g = new THREE.BufferGeometry();
+      var pos = [], uv = [];
+      for (var i = 1; i < outer.length - 1; i++) {
+        [outer[0], outer[i], outer[i + 1]].forEach(function (p) {
+          pos.push(p.x, p.y, p.z);
+          uv.push(0.5, 0.5);
+        });
+      }
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.computeVertexNormals();
+      return g;
+    }
+    var convex = !holes.length && isConvexLoop(outer, normal);
+    if (convex) return fan();
+    try {
+      var basis = faceBasis({ pts: outer, normal: normal });
+      function proj(p) {
+        var d = sub3(p, basis.o);
+        return new THREE.Vector2(dot3(d, basis.x), dot3(d, basis.y));
+      }
+      var shape = new THREE.Shape(outer.map(proj));
+      holes.forEach(function (h) { if (h && h.length >= 3) shape.holes.push(new THREE.Path(h.map(proj))); });
+      var geo = new THREE.ShapeGeometry(shape);
+      var pa = geo.attributes.position;
+      for (var i = 0; i < pa.count; i++) {
+        var p = to3({ x: pa.getX(i), y: pa.getY(i) }, basis);
+        pa.setXYZ(i, p.x, p.y, p.z);
+      }
+      pa.needsUpdate = true;
+      geo.computeVertexNormals();
+      geo.computeBoundingSphere();
+      return geo;
+    } catch (err) { return fan(); }
+  }
+  function isConvexLoop(pts, normal) {
+    if (!pts || pts.length < 3) return false;
+    for (var i = 0; i < pts.length; i++) {
+      var a = pts[(i + pts.length - 1) % pts.length], b = pts[i], c = pts[(i + 1) % pts.length];
+      if (dot3(cross3(sub3(b, a), sub3(c, b)), normal) < -1e-5) return false;
+    }
+    return true;
+  }
+  function edgeFrame(faces) {
+    var verts = [], pairs = [], seen = {};
+    function vid(p) {
+      for (var i = 0; i < verts.length; i++) if (len3(sub3({ x: verts[i].x, y: verts[i].y, z: verts[i].z }, p)) < 1e-4) return i;
+      verts.push(new THREE.Vector3(p.x, p.y, p.z));
+      return verts.length - 1;
+    }
+    faces.forEach(function (f) {
+      for (var i = 0; i < f.pts.length; i++) {
+        var a = vid(f.pts[i]), b = vid(f.pts[(i + 1) % f.pts.length]);
+        var k = Math.min(a, b) + ':' + Math.max(a, b);
+        if (a === b || seen[k]) continue;
+        seen[k] = 1;
+        pairs.push([a, b]);
+      }
+    });
+    return { pts: verts, pairs: pairs };
+  }
+  function addEdgeDim(model, ctx, a, b, text, kind) {
+    var mid = mul3(add3(a, b), 0.5);
+    var dir = norm3(sub3(b, a));
+    var n = norm3(cross3(dir, Math.abs(dir.y) < 0.9 ? vec(0, 1, 0) : vec(1, 0, 0)));
+    var outward = sub3(mid, vec(0, mid.y, 0));
+    if (len3(outward) < 1e-4) outward = vec(0, 0, 1);
+    if (dot3(n, outward) < 0) n = mul3(n, -1);
+    var pad = ctx.look.pad;
+    var p0 = add3(a, mul3(n, pad * 0.5));
+    var p1 = add3(b, mul3(n, pad * 0.5));
+    var lp = add3(mid, mul3(n, pad * 1.05));
+    addDimLine(model, new THREE.Vector3(p0.x, p0.y, p0.z), new THREE.Vector3(p1.x, p1.y, p1.z), kind || 'dim', ctx);
+    addLabel(model, text, { x: lp.x, y: lp.y, z: lp.z }, kind || 'dim', ctx);
+  }
+  function buildNetShape(shape, dims) {
+    var ctx = begin(shape, dims);
+    var model = new THREE.Group();
+    var faces = standingFaces(shape.id, dims);
+    var h = dims.h;
+    model.position.y = -h / 2;
+    var pieces = layoutNets(faces);
+    if (pieces.length > 1) ctx.warnings.push('Açılım ' + pieces.length + ' parçaya bölündü; tek parçada yüzler üst üste biniyordu.');
+    var base = SHAPE_COLOR[shape.id] || 0x3e7bfa;
+    var pivots = [], groups = {};
+    pieces.forEach(function (piece) {
+      piece.placed.forEach(function (idx) {
+        var node = piece.nodes[idx];
+        var g = new THREE.Group();
+        if (node.parent < 0) model.add(g);
+        else {
+          g.position.set(node.pivot.pos.x, node.pivot.pos.y, node.pivot.pos.z);
+          groups[node.parent].add(g);
+          pivots.push(node.pivot);
+          pivots[pivots.length - 1].group = g;
+        }
+        groups[idx] = g;
+        var shade = faces[idx].role === 'taban' ? -0.18 : (faces[idx].role === 'ust' ? 0.16 : ((idx % 3) - 1) * 0.06);
+        addFace(ctx, g, polyGeometry(node.local, node.localHoles, faces[idx].normal), shadeColor(base, shade), {
+          role: faces[idx].role, slot: 'f' + idx, label: faces[idx].name
+        });
+      });
+    });
+    var frame = edgeFrame(faces);
+    addSolidFrame(ctx, model, frame.pts, frame.pairs);
+    addStandingDims(model, ctx, shape, dims, faces);
+    return finish(ctx, model, function (t) {
+      pivots.forEach(function (pv) {
+        var ax = tv(pv.axis).normalize();
+        pv.group.quaternion.setFromAxisAngle(ax, pv.ang * t);
+      });
+    }, null);
+  }
+  function addStandingDims(model, ctx, shape, dims, faces) {
+    var taban = null, ust = null;
+    faces.forEach(function (f) { if (f.role === 'taban') taban = f; if (f.role === 'ust') ust = f; });
+    function frontEdge(poly) {
+      var best = [poly[0], poly[1]], score = -1e9;
+      for (var i = 0; i < poly.length; i++) {
+        var a = poly[i], b = poly[(i + 1) % poly.length];
+        var s = (a.z + b.z) * 0.7 + (a.x + b.x) * 0.3;
+        if (s > score) { score = s; best = [a, b]; }
+      }
+      return best;
+    }
+    if (taban) {
+      var e = frontEdge(taban.pts);
+      addEdgeDim(model, ctx, e[0], e[1], 'a = ' + fmt(dims.a) + ' cm', 'dim');
+    }
+    if (shape.id === 'kesikpiramit' && ust) {
+      var e2 = frontEdge(ust.pts);
+      addEdgeDim(model, ctx, e2[0], e2[1], 'b = ' + fmt(dims.b) + ' cm', 'dim');
+    }
+    var reach = 0;
+    if (taban) taban.pts.forEach(function (p) { reach = Math.max(reach, Math.hypot(p.x, p.z)); });
+    var x = reach + ctx.look.pad;
+    addDimLine(model, new THREE.Vector3(x, 0, 0), new THREE.Vector3(x, dims.h, 0), 'dim-h', ctx);
+    addLabel(model, 'h = ' + fmt(dims.h) + ' cm', { x: x + ctx.look.pad * 0.85, y: dims.h / 2, z: 0 }, 'dim-h', ctx);
+  }
+
+  function buildKesikKoni(shape, dims) {
+    var ctx = begin(shape, dims);
+    var R = dims.R, r = dims.r, h = dims.h, seg = 48;
+    var base = SHAPE_COLOR.kesikkoni;
+    var model = new THREE.Group();
+    var positions = new Float32Array((seg + 1) * 2 * 3);
+    var uvs = [], indices = [];
+    for (var i = 0; i <= seg; i++) for (var j = 0; j < 2; j++) uvs.push((i / seg) * Math.max(1, Math.PI * (R + r) / 3), j);
+    for (var s = 0; s < seg; s++) {
+      var a0 = s * 2, b0 = a0 + 1, c0 = a0 + 2, d0 = a0 + 3;
+      indices.push(a0, b0, c0, b0, d0, c0);
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    addFace(ctx, model, geo, base, { role: 'yanal', slot: 'yanal', family: 'curved', label: 'Yanal yüzey', boundary: false, tubes: false, corners: false });
+    var bottom = addFace(ctx, model, discXZ(R, seg), shadeColor(base, -0.18), { role: 'taban', slot: 'bottom', family: 'cap', label: 'Alt taban', tubes: false, corners: false });
+    var top = addFace(ctx, model, discXZ(r, seg), shadeColor(base, 0.16), { role: 'ust', slot: 'top', family: 'cap', label: 'Üst taban', tubes: false, corners: false });
+    function makeRim() {
+      var rg = new THREE.BufferGeometry();
+      rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(seg * 3), 3));
+      var loop = new THREE.LineLoop(rg, themeLineMat());
+      loop.userData.kind = 'rim';
+      model.add(loop);
+      return loop;
+    }
+    var rimB = makeRim(), rimT = makeRim();
+    var tmp = new THREE.Vector3();
+    var dR = R - r;
+    var slant = Math.hypot(h, dR);
+    var R1 = Math.max(R, r);
+    var L1 = Math.abs(dR) < 1e-4 ? 1 : slant * R1 / Math.abs(dR);
+    var thetaSpan = Math.abs(dR) < 1e-4 ? 0 : 2 * Math.PI * R1 / L1;
+    function flatOf(rad, th) {
+      if (Math.abs(dR) < 1e-4) return { x: (th - Math.PI) * R, y: 0, z: rad === R ? -h / 2 : h / 2 };
+      var Lk = slant * rad / Math.abs(dR);
+      var psi = (th - Math.PI) * (R1 / L1);
+      return { x: Lk * Math.sin(psi), y: 0, z: Lk * Math.cos(psi) };
+    }
+    function pointAt(ii, jj, t, target) {
+      var th = (ii / seg) * Math.PI * 2;
+      var rad = jj === 0 ? R : r;
+      var y = jj === 0 ? -h / 2 : h / 2;
+      var fx = rad * Math.cos(th), fz = rad * Math.sin(th);
+      var g = flatOf(rad, th);
+      target.set(fx * (1 - t) + g.x * t, y * (1 - t) + g.y * t, fz * (1 - t) + g.z * t);
+      return target;
+    }
+    var gap = Math.max(0.2, Math.max(R, r) * 0.08);
+    var xReach = Math.abs(dR) < 1e-4 ? Math.PI * R : (L1 * Math.sin(Math.min(Math.PI * 0.98, thetaSpan / 2)));
+    function write(t) {
+      var pos = geo.attributes.position;
+      for (var ii = 0; ii <= seg; ii++) for (var jj = 0; jj < 2; jj++) {
+        pointAt(ii, jj, t, tmp);
+        pos.setXYZ(ii * 2 + jj, tmp.x, tmp.y, tmp.z);
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+      geo.computeBoundingBox();
+      geo.computeBoundingSphere();
+      [rimB, rimT].forEach(function (loop, j) {
+        var rp = loop.geometry.attributes.position;
+        for (var n = 0; n < seg; n++) { pointAt(n, j, t, tmp); rp.setXYZ(n, tmp.x, tmp.y, tmp.z); }
+        rp.needsUpdate = true;
+        loop.geometry.computeBoundingSphere();
+      });
+      var capT = Math.max(0, (t - 0.12) / 0.88);
+      bottom.position.set((-xReach - R - gap) * capT, (-h / 2) * (1 - capT), 0);
+      top.position.set((xReach + r + gap) * capT, (h / 2) * (1 - capT), 0);
+    }
+    write(0);
+    var pad = ctx.look.pad;
+    addDimLine(model, new THREE.Vector3(0, -h / 2 - pad * 0.3, 0), new THREE.Vector3(R, -h / 2 - pad * 0.3, 0), 'dim', ctx);
+    addLabel(model, 'R = ' + fmt(R) + ' cm', { x: R / 2, y: -h / 2 - pad * 0.85, z: 0 }, 'dim', ctx);
+    addDimLine(model, new THREE.Vector3(0, h / 2 + pad * 0.35, 0), new THREE.Vector3(r, h / 2 + pad * 0.35, 0), 'dim', ctx);
+    addLabel(model, 'r = ' + fmt(r) + ' cm', { x: r / 2, y: h / 2 + pad * 0.9, z: 0 }, 'dim', ctx);
+    addDimLine(model, new THREE.Vector3(R + pad, -h / 2, 0), new THREE.Vector3(r + pad, h / 2, 0), 'dim-h', ctx);
+    addLabel(model, 'l = ' + fmt(slant) + ' cm', { x: (R + r) / 2 + pad * 1.6, y: 0, z: 0 }, 'dim-h', ctx);
+    addDimLine(model, new THREE.Vector3(-R - pad * 0.8, -h / 2, 0), new THREE.Vector3(-R - pad * 0.8, h / 2, 0), 'dim-h', ctx);
+    addLabel(model, 'h = ' + fmt(h) + ' cm', { x: -R - pad * 1.7, y: 0, z: 0 }, 'dim-h', ctx);
+    return finish(ctx, model, write, null);
+  }
+
+  function buildYarimKure(shape, dims) {
+    var ctx = begin(shape, dims);
+    var r = dims.r;
+    var nG = 8, rows = 14, cols = 4;
+    var dTheta = Math.PI * 2 / nG;
+    var base = SHAPE_COLOR.yarimkure;
+    var model = new THREE.Group();
+    var gores = [];
+    for (var g = 0; g < nG; g++) {
+      var center = -Math.PI + (g + 0.5) * dTheta;
+      var count = (rows + 1) * (cols + 1);
+      var positions = new Float32Array(count * 3);
+      var uvs = new Float32Array(count * 2);
+      var indices = [];
+      for (var j = 0; j <= rows; j++) for (var i = 0; i <= cols; i++) {
+        var idx = j * (cols + 1) + i;
+        uvs[idx * 2] = (g + i / cols) * 0.5;
+        uvs[idx * 2 + 1] = j / rows;
+      }
+      for (var ii = 0; ii < cols; ii++) for (var jj = 0; jj < rows; jj++) {
+        var a = jj * (cols + 1) + ii;
+        indices.push(a, a + 1, a + cols + 1, a + 1, a + cols + 2, a + cols + 1);
+      }
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      addFace(ctx, model, geo, base, { role: 'kure', slot: 'gore', family: 'curved', label: g === 0 ? 'Eğri yüzey' : '', boundary: false, tubes: false, corners: false });
+      gores.push({ geo: geo, center: center });
+    }
+    var disc = addFace(ctx, model, discXZ(r, 48), shadeColor(base, -0.16), { role: 'taban', slot: 'bottom', family: 'cap', label: 'Taban', tubes: false, corners: false });
+    disc.position.y = -r / 2;
+    function write(t) {
+      var pitch = r * dTheta * 1.18;
+      var total = (nG - 1) * pitch;
+      gores.forEach(function (gore, gi) {
+        var xCenter = -total / 2 + gi * pitch;
+        var pos = gore.geo.attributes.position;
+        var p = 0;
+        for (var j = 0; j <= rows; j++) {
+          var phi = (j / rows) * (Math.PI / 2);
+          var sp = Math.sin(phi), cp = Math.cos(phi);
+          for (var i = 0; i <= cols; i++) {
+            var uu = i / cols;
+            var th = gore.center + (uu - 0.5) * dTheta;
+            var fx = r * sp * Math.cos(th);
+            var fy = -r / 2 + r * cp;
+            var fz = r * sp * Math.sin(th);
+            var gx = xCenter + (uu - 0.5) * dTheta * r * sp;
+            var gz = (phi - Math.PI / 2) * r;
+            pos.setXYZ(p++, fx * (1 - t) + gx * t, fy * (1 - t), fz * (1 - t) + gz * t);
+          }
+        }
+        pos.needsUpdate = true;
+        gore.geo.computeVertexNormals();
+        gore.geo.computeBoundingSphere();
+      });
+      var capT = Math.max(0, (t - 0.12) / 0.88);
+      disc.position.set(0, (-r / 2) * (1 - capT), (-Math.PI * r / 2 - r * 0.4) * capT);
+    }
+    write(0);
+    var hpad = ctx.look.pad;
+    addDimLine(model, new THREE.Vector3(0, -r / 2, 0), new THREE.Vector3(0, -r / 2, r), 'dim', ctx);
+    addLabel(model, 'r = ' + fmt(r) + ' cm', { x: hpad * 0.3, y: -r / 2 - hpad * 0.35, z: r * 0.42 }, 'dim', ctx);
+    return finish(ctx, model, write, null);
+  }
+
+  function sectionNew(id, dims, mode, u) {
+    if (mode === 'none') return null;
+    var mid = 0.08 + 0.84 * u;
+    function plain(p) { return { x: p.x, y: p.y, z: p.z }; }
+    if (id === 'ucgenpiramit' || id === 'besgen' || id === 'altigen' || id === 'kesikpiramit') {
+      var faces = standingFaces(id, dims);
+      var h = dims.h;
+      if (mode === 'yatay') {
+        var y = h * mid;
+        var hit = cutSolid(faces, vec(0, y, 0), vec(0, -1, 0));
+        if (!hit) return { valid: false };
+        var ad = id === 'besgen' ? 'düzgün beşgen' : (id === 'altigen' ? 'düzgün altıgen' : (id === 'ucgenpiramit' ? 'eşkenar üçgen' : 'kare'));
+        if (id === 'kesikpiramit') ad = 'kare';
+        var lines = ['Yatay kesit: ' + ad, 'Alan = ' + fmt(hit.area) + ' ' + cm2()];
+        if (id === 'besgen' || id === 'altigen') lines.push('Dik prizmada yatay kesit tabanla aynıdır ve her yükseklikte değişmez.');
+        if (id === 'ucgenpiramit') lines.push('Tepeye yaklaştıkça üçgen küçülür. Kenar, tepeye kalan oranla kısalır.');
+        if (id === 'kesikpiramit') lines.push('Kenar, alt taban a ile üst taban b arasında doğrusal değişir.');
+        return { valid: true, name: ad, area: hit.area, point: plain(hit.point), normal: plain(hit.normal), poly: hit.poly.map(plain), lines: lines, note: lines[lines.length - 1] };
+      }
+      var ext = 0.001;
+      faces.forEach(function (f) { f.pts.forEach(function (p) { ext = Math.max(ext, Math.abs(p.x)); }); });
+      var x = -ext * 0.72 + mid * ext * 1.44;
+      if (id === 'ucgenpiramit') {
+        var alpha = (u - 0.5) * Math.PI;
+        var dx = Math.sin(alpha), dz = Math.cos(alpha);
+        var hitA = cutSolid(faces, vec(0, h / 2, 0), vec(-dz, 0, dx));
+        if (!hitA) return { valid: false };
+        return {
+          valid: true, name: 'ikizkenar üçgen', area: hitA.area, point: { x: 0, y: h / 2, z: 0 }, normal: { x: -dz, y: 0, z: dx },
+          poly: hitA.poly.map(plain),
+          lines: ['Tepeden inen dikey kesit', 'Alan = ' + fmt(hitA.area) + ' ' + cm2(), 'Sürgü düzlemi tepenin çevresinde döndürür.'],
+          note: 'Düzlem tepeden geçer.'
+        };
+      }
+      var hitD = cutSolid(faces, vec(x, h / 2, 0), vec(-1, 0, 0));
+      if (!hitD) return { valid: false };
+      var nameD = id === 'kesikpiramit' ? 'ikizkenar yamuk' : 'dikdörtgen';
+      return {
+        valid: true, name: nameD, area: hitD.area, point: plain(vec(x, h / 2, 0)), normal: { x: -1, y: 0, z: 0 },
+        poly: hitD.poly.map(plain),
+        lines: ['Dikey kesit: ' + nameD, 'Alan = ' + fmt(hitD.area) + ' ' + cm2(), 'Sürgü düzlemi kaydırır.'],
+        note: 'Düzlem düşeydir.'
+      };
+    }
+    if (id === 'kesikkoni') {
+      var R = dims.R, r = dims.r, h = dims.h;
+      var l = Math.hypot(h, R - r);
+      if (mode === 'yatay') {
+        var yy = -h / 2 + h * mid;
+        var rad = R + (r - R) * ((yy + h / 2) / h);
+        return {
+          valid: true, name: 'daire', area: Math.PI * rad * rad,
+          disc: { c: { x: 0, y: yy, z: 0 }, n: { x: 0, y: -1, z: 0 }, r: rad },
+          point: { x: 0, y: yy, z: 0 }, normal: { x: 0, y: -1, z: 0 },
+          lines: ['Yatay kesit: daire', 'Yarıçap = ' + fmt(rad) + ' cm', 'Alan = π × ' + fmt(rad) + '² ≈ ' + fmt(3.14 * rad * rad) + ' ' + cm2()],
+          note: 'Yarıçap alt tabandan üst tabana doğru değişir.'
+        };
+      }
+      var ang = (u - 0.5) * Math.PI;
+      var cdx = Math.sin(ang), cdz = Math.cos(ang);
+      var areaT = (R + r) * h;
+      return {
+        valid: true, name: 'ikizkenar yamuk', area: areaT,
+        point: { x: 0, y: 0, z: 0 }, normal: { x: -cdz, y: 0, z: cdx },
+        poly: [
+          { x: -R * cdx, y: -h / 2, z: -R * cdz }, { x: R * cdx, y: -h / 2, z: R * cdz },
+          { x: r * cdx, y: h / 2, z: r * cdz }, { x: -r * cdx, y: h / 2, z: -r * cdz }
+        ],
+        lines: ['Eksen kesiti: ikizkenar yamuk', 'Paralel kenarlar 2R = ' + fmt(2 * R) + ' cm ve 2r = ' + fmt(2 * r) + ' cm', 'Alan = (R + r) × h = ' + fmt(areaT) + ' ' + cm2(), 'Eğik kenar l = ' + fmt(l) + ' cm. Sürgü düzlemi döndürür.'],
+        note: 'Eksen kesiti her yönde aynı yamuktur.'
+      };
+    }
+    if (id === 'yarimkure') {
+      var sr = dims.r;
+      if (mode === 'yatay') {
+        var sy = -sr / 2 + sr * mid;
+        var srad = Math.sqrt(Math.max(0, sr * sr - (sy + sr / 2) * (sy + sr / 2)));
+        return {
+          valid: true, name: 'daire', area: Math.PI * srad * srad,
+          disc: { c: { x: 0, y: sy, z: 0 }, n: { x: 0, y: -1, z: 0 }, r: srad },
+          point: { x: 0, y: sy, z: 0 }, normal: { x: 0, y: -1, z: 0 },
+          lines: ['Yatay kesit: daire', 'Yarıçap = ' + fmt(srad) + ' cm', 'Alan ≈ ' + fmt(3.14 * srad * srad) + ' ' + cm2(), 'Tabanda yarıçap r, tepeye doğru küçülür.'],
+          note: 'Yarım kürenin yatay kesiti dairedir.'
+        };
+      }
+      var sx = -0.8 * sr + u * 1.6 * sr;
+      var s2 = Math.sqrt(Math.max(0, sr * sr - sx * sx));
+      var poly = [];
+      var steps = 20;
+      for (var i = 0; i <= steps; i++) {
+        var th = Math.PI * i / steps;
+        poly.push({ x: sx, y: -sr / 2 + s2 * Math.sin(th), z: s2 * Math.cos(th) });
+      }
+      return {
+        valid: true, name: 'yarım daire', area: Math.PI * s2 * s2 / 2,
+        point: { x: sx, y: 0, z: 0 }, normal: { x: -1, y: 0, z: 0 }, poly: poly,
+        lines: ['Dikey kesit: yarım daire', 'Yarıçap = ' + fmt(s2) + ' cm', 'Alan = πr² / 2 ≈ ' + fmt(3.14 * s2 * s2 / 2) + ' ' + cm2()],
+        note: 'Dikey kesit yarım dairedir. Ortada yarıçap r olur.'
+      };
+    }
+    return null;
+  }
+
+  var assembly = {
+    bodies: [], selected: null, tool: 'move', unfold: 0, uid: 1,
+    root: null, netRoot: null, drag: null, joints: [], net: null, netDirty: true,
+    pieceCount: 0, split: false, penetrating: false, ray: null
+  };
+
+  function initAssembly() {
+    if (assembly.root || !scene) return;
+    assembly.root = new THREE.Group();
+    assembly.netRoot = new THREE.Group();
+    assembly.netRoot.visible = false;
+    scene.add(assembly.root);
+    scene.add(assembly.netRoot);
+    assembly.ray = new THREE.Raycaster();
+  }
+  function bodyOf(uid) {
+    for (var i = 0; i < assembly.bodies.length; i++) if (assembly.bodies[i].uid === uid) return assembly.bodies[i];
+    return null;
+  }
+  function countShape(id) {
+    var n = 0;
+    assembly.bodies.forEach(function (b) { if (b.shapeId === id) n++; });
+    return n;
+  }
+  function bodyLabel(body) {
+    var k = 0, n = 0;
+    assembly.bodies.forEach(function (b) {
+      if (b.shapeId !== body.shapeId) return;
+      n++;
+      if (b === body) k = n;
+    });
+    var name = shapeById(body.shapeId).name;
+    return n > 1 ? name + ' ' + k : name;
+  }
+  function tv(p) { return new THREE.Vector3(p.x, p.y, p.z); }
+  function pv(v) { return vec(v.x, v.y, v.z); }
+
+  function worldFacesOf(body) {
+    body.group.updateWorldMatrix(true, false);
+    return body.faces.map(function (f, index) {
+      var pts = f.pts.map(function (p) { return pv(body.group.localToWorld(tv(p))); });
+      var normal = tv(f.normal).transformDirection(body.group.matrixWorld).normalize();
+      var center = avgPts(pts);
+      var disc = null;
+      if (f.disc) {
+        var c = body.group.localToWorld(tv(f.disc.center));
+        var dn = tv(f.disc.normal).transformDirection(body.group.matrixWorld).normalize();
+        disc = { r: f.disc.r, center: pv(c), normal: pv(dn) };
+      }
+      var holes = (f.holes || []).map(function (h) { return h.map(function (p) { return pv(body.group.localToWorld(tv(p))); }); });
+      return {
+        pts: pts, holes: holes, normal: pv(normal), center: center, area: f.area, areaExact: f.disc ? Math.PI * f.disc.r * f.disc.r : f.area,
+        name: f.name, role: f.role, disc: disc, index: index, body: body
+      };
+    });
+  }
+  function circleIntersectArea(r, R, d) {
+    if (d >= r + R - 1e-8) return 0;
+    if (d <= Math.abs(R - r) + 1e-6) return Math.PI * Math.min(r, R) * Math.min(r, R);
+    function ac(v) { return Math.acos(clamp(v, -1, 1)); }
+    var a = ac((d * d + r * r - R * R) / (2 * d * r));
+    var b = ac((d * d + R * R - r * r) / (2 * d * R));
+    var h = Math.sqrt(Math.max(0, (-d + r + R) * (d + r - R) * (d - r + R) * (d + r + R)));
+    return r * r * a + R * R * b - 0.5 * h;
+  }
+  function inPlaneDist(c1, c2, n) {
+    var d = sub3(c2, c1);
+    d = sub3(d, mul3(n, dot3(d, n)));
+    return len3(d);
+  }
+  function jointMeasure(fa, fb) {
+    if (fa.disc && fb.disc) return circleIntersectArea(fa.disc.r, fb.disc.r, inPlaneDist(fa.disc.center, fb.disc.center, fa.normal));
+    var basis = faceBasis(fa);
+    function proj(face) {
+      return ensureCCW(face.pts.map(function (p) {
+        var d = sub3(p, basis.o);
+        d = sub3(d, mul3(fa.normal, dot3(d, fa.normal)));
+        return to2(add3(basis.o, d), basis);
+      }));
+    }
+    var A = proj(fa), B = proj(fb);
+    if (fa.disc && polyInsideCircle(B, to2(fa.disc.center, basis), fa.disc.r)) return Math.abs(area2(B));
+    if (fb.disc && polyInsideCircle(A, to2(fb.disc.center, basis), fb.disc.r)) return Math.PI * fb.disc.r * fb.disc.r;
+    if (fa.disc && circleInsidePoly(to2(fa.disc.center, basis), fa.disc.r, B)) return Math.PI * fa.disc.r * fa.disc.r;
+    if (fb.disc && circleInsidePoly(to2(fb.disc.center, basis), fb.disc.r, A)) return Math.PI * fb.disc.r * fb.disc.r;
+    return polyOverlapArea(A, B);
+  }
+  function polyInsideCircle(poly, c, r) {
+    return poly.every(function (p) { return Math.hypot(p.x - c.x, p.y - c.y) <= r + 1e-3; });
+  }
+  function circleInsidePoly(c, r, poly) {
+    if (!pointInConvex(c, poly)) return false;
+    for (var i = 0; i < poly.length; i++) {
+      var a = poly[i], b = poly[(i + 1) % poly.length];
+      var el = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      if (cross2(a, b, c) / el < r - 1e-3) return false;
+    }
+    return true;
+  }
+  function findJoints() {
+    var worlds = assembly.bodies.map(worldFacesOf);
+    var raw = [];
+    for (var i = 0; i < worlds.length; i++) for (var j = i + 1; j < worlds.length; j++) {
+      for (var a = 0; a < worlds[i].length; a++) for (var b = 0; b < worlds[j].length; b++) {
+        var fa = worlds[i][a], fb = worlds[j][b];
+        if (dot3(fa.normal, fb.normal) > -0.985) continue;
+        var gap = Math.abs(dot3(sub3(fb.center, fa.center), fa.normal));
+        if (gap > 0.06) continue;
+        var area = jointMeasure(fa, fb);
+        if (area < 0.08) continue;
+        raw.push({ aBody: fa.body, bBody: fb.body, aIndex: fa.index, bIndex: fb.index, raw: area, fa: fa, fb: fb });
+      }
+    }
+    var remain = {};
+    assembly.bodies.forEach(function (body) {
+      body.faces.forEach(function (f, idx) {
+        remain[body.uid + ':' + idx] = f.disc ? Math.PI * f.disc.r * f.disc.r : f.area;
+      });
+    });
+    var joints = [];
+    raw.sort(function (p, q) { return q.raw - p.raw; });
+    raw.forEach(function (j) {
+      var ka = j.aBody.uid + ':' + j.aIndex, kb = j.bBody.uid + ':' + j.bIndex;
+      var area = Math.min(j.raw, remain[ka] || 0, remain[kb] || 0);
+      if (area < 0.05) return;
+      remain[ka] -= area; remain[kb] -= area;
+      j.area = area;
+      joints.push(j);
+    });
+    assembly.joints = joints;
+    assembly.penetrating = bodiesPenetrate();
+    return joints;
+  }
+  function strictlyInside(body, worldPoint) {
+    var local = pv(body.group.worldToLocal(tv(worldPoint)));
+    for (var i = 0; i < body.faces.length; i++) {
+      var f = body.faces[i];
+      if (dot3(f.normal, sub3(local, f.center)) > -0.04) return false;
+    }
+    return body.faces.length > 0;
+  }
+  function bodiesPenetrate() {
+    for (var i = 0; i < assembly.bodies.length; i++) for (var j = i + 1; j < assembly.bodies.length; j++) {
+      var A = assembly.bodies[i], B = assembly.bodies[j];
+      A.group.updateWorldMatrix(true, false);
+      B.group.updateWorldMatrix(true, false);
+      var hit = false;
+      A.faces.forEach(function (f) { f.pts.forEach(function (p) { if (strictlyInside(B, pv(A.group.localToWorld(tv(p))))) hit = true; }); });
+      if (!hit && strictlyInside(B, pv(A.group.localToWorld(tv(avgPts(A.faces[0] ? [A.faces[0].center] : [vec(0, 0, 0)])))))) hit = true;
+      if (hit) return true;
+    }
+    return false;
+  }
+  function subtractRegion(region, clipPts, normal) {
+    if (!region.pts || region.pts.length < 3) return [region];
+    var basis = faceBasis({ pts: region.pts, normal: normal });
+    var outer2 = ensureCCW(region.pts.map(function (p) { return to2(p, basis); }));
+    var clip2 = ensureCCW(clipPts.map(function (p) {
+      var d = sub3(p, basis.o);
+      d = sub3(d, mul3(normal, dot3(d, normal)));
+      return to2(add3(basis.o, d), basis);
+    }));
+    if (clip2.length < 3) return [region];
+    var diff = diffConvex(outer2, clip2);
+    if (!diff) return [region];
+    if (!diff.length) return [];
+    if (diff.length === 1 && diff[0].holes.length && Math.abs(Math.abs(area2(diff[0].outer)) - Math.abs(area2(outer2))) < 1e-2) {
+      var holes = (region.holes || []).map(function (h) { return h.map(clone3); });
+      diff[0].holes.forEach(function (h) { holes.push(h.map(function (p) { return to3(p, basis); })); });
+      return [{ pts: region.pts.map(clone3), holes: holes }];
+    }
+    return diff.map(function (d) {
+      var pts = d.outer.map(function (p) { return to3(p, basis); });
+      var holes = [];
+      (region.holes || []).forEach(function (h) {
+        var h2 = h.map(function (p) { return to2(p, basis); });
+        if (h2.every(function (p) { return pointInConvex(p, d.outer); })) holes.push(h.map(clone3));
+      });
+      d.holes.forEach(function (h) { holes.push(h.map(function (p) { return to3(p, basis); })); });
+      return { pts: pts, holes: holes };
+    });
+  }
+  function localClipFace(body, face, index) {
+    var cover = 0, clips = [];
+    assembly.joints.forEach(function (j) {
+      var other = null, otherIndex = -1, mine = -1;
+      if (j.aBody === body && j.aIndex === index) { other = j.bBody; otherIndex = j.bIndex; mine = j.area; }
+      if (j.bBody === body && j.bIndex === index) { other = j.aBody; otherIndex = j.aIndex; mine = j.area; }
+      if (!other) return;
+      cover += mine;
+      var wf = worldFacesOf(other)[otherIndex];
+      clips.push(wf.pts.map(function (p) { return pv(body.group.worldToLocal(tv(p))); }));
+    });
+    var cap = face.disc ? Math.PI * face.disc.r * face.disc.r : face.area;
+    if (cover >= cap * 0.9) return [];
+    var regions = [{ pts: face.pts.map(clone3), holes: (face.holes || []).map(function (h) { return h.map(clone3); }) }];
+    clips.forEach(function (clip) {
+      var next = [];
+      regions.forEach(function (reg) { next = next.concat(subtractRegion(reg, clip, face.normal)); });
+      regions = next;
+    });
+    return regions.filter(function (r) { return r.pts && r.pts.length >= 3; });
+  }
+  function clearGroup(group) {
+    if (!group) return;
+    for (var i = group.children.length - 1; i >= 0; i--) {
+      var ch = group.children[i];
+      group.remove(ch);
+      disposeNode(ch);
+    }
+  }
+  function paintMergeFace(parent, outer, holes, normal, color, meta) {
+    var mesh = new THREE.Mesh(polyGeometry(outer, holes, normal), faceMaterial(color));
+    mesh.userData.mergeFace = true;
+    mesh.userData.bodyUid = meta.bodyUid;
+    mesh.userData.faceIndex = meta.faceIndex;
+    parent.add(mesh);
+    var eg = new THREE.EdgesGeometry(mesh.geometry, 20);
+    var line = new THREE.LineSegments(eg, themeLineMat());
+    line.userData.kind = 'merge-edge';
+    mesh.add(line);
+    return mesh;
+  }
+  function shadeFor(role, base, i) {
+    if (role === 'taban') return shadeColor(base, -0.2);
+    if (role === 'ust') return shadeColor(base, 0.18);
+    if (role === 'kure' || role === 'yanal') return base;
+    return shadeColor(base, ((i % 5) - 2) * 0.06);
+  }
+  function rebuildBodyMeshes(body, clipped) {
+    var keepPos = body.group.position.clone();
+    var keepQ = body.group.quaternion.clone();
+    clearGroup(body.group);
+    body.group.position.copy(keepPos);
+    body.group.quaternion.copy(keepQ);
+    body.group.userData.bodyUid = body.uid;
+    body.group.updateWorldMatrix(true, false);
+    body.faces.forEach(function (face, index) {
+      var regions = clipped ? localClipFace(body, face, index) : [{ pts: face.pts, holes: face.holes || [] }];
+      regions.forEach(function (reg) {
+        paintMergeFace(body.group, reg.pts, reg.holes || [], face.normal, shadeFor(face.role, body.color, index), { bodyUid: body.uid, faceIndex: index });
+      });
+    });
+    syncMergeMaterials();
+  }
+  function exteriorWorld() {
+    var out = [];
+    assembly.bodies.forEach(function (body) {
+      body.group.updateWorldMatrix(true, false);
+      body.faces.forEach(function (face, index) {
+        var regions = localClipFace(body, face, index);
+        regions.forEach(function (reg) {
+          function w(p) { return pv(body.group.localToWorld(tv(p))); }
+          var pts = reg.pts.map(w);
+          var holes = (reg.holes || []).map(function (h) { return h.map(w); });
+          var normal = tv(face.normal).transformDirection(body.group.matrixWorld).normalize();
+          out.push({
+            pts: pts, holes: holes, normal: pv(normal), center: avgPts(pts), area: face.area,
+            name: face.name, role: face.role, color: shadeFor(face.role, body.color, index), bodyUid: body.uid
+          });
+        });
+      });
+    });
+    return out;
+  }
+  function installNet(parent, pieces, faces) {
+    var pivots = [], groups = {};
+    pieces.forEach(function (piece) {
+      piece.placed.forEach(function (idx) {
+        var node = piece.nodes[idx];
+        var g = new THREE.Group();
+        if (node.parent < 0) parent.add(g);
+        else {
+          g.position.set(node.pivot.pos.x, node.pivot.pos.y, node.pivot.pos.z);
+          groups[node.parent].add(g);
+          pivots.push({ group: g, axis: node.pivot.axis, ang: node.pivot.ang });
+        }
+        groups[idx] = g;
+        paintMergeFace(g, node.local, node.localHoles || [], faces[idx].normal, faces[idx].color || 0x888888, { bodyUid: faces[idx].bodyUid, faceIndex: idx });
+      });
+    });
+    return function (t) {
+      pivots.forEach(function (pv) {
+        pv.group.quaternion.setFromAxisAngle(tv(pv.axis).normalize(), pv.ang * t);
+      });
+    };
+  }
+  function rebuildMergeNet() {
+    if (!assembly.netRoot) return;
+    clearGroup(assembly.netRoot);
+    var faces = exteriorWorld();
+    assembly.pieceCount = 0;
+    assembly.split = false;
+    if (!faces.length) { assembly.net = null; assembly.netDirty = false; return; }
+    var pieces = layoutNets(faces);
+    assembly.pieceCount = pieces.length;
+    assembly.split = pieces.length > 1;
+    var setT = installNet(assembly.netRoot, pieces, faces);
+    assembly.net = { setT: setT };
+    setT(assembly.unfold);
+    assembly.netDirty = false;
+    syncMergeMaterials();
+  }
+  function applyAssemblyVisibility() {
+    if (!assembly.root) return;
+    var flat = state.merge && assembly.unfold > 0.02;
+    assembly.root.visible = !!state.merge && !flat;
+    if (assembly.netRoot) assembly.netRoot.visible = flat;
+  }
+  function syncMergeMaterials() {
+    if (!assembly.root) return;
+    [assembly.root, assembly.netRoot].forEach(function (root) {
+      if (!root) return;
+      root.traverse(function (o) {
+        if (!o.userData || !o.userData.mergeFace || !o.material) return;
+        var m = o.material;
+        m.wireframe = state.view.mode === 'wire';
+        if (state.view.mode === 'clear') { m.transparent = true; m.opacity = 0.48; m.depthWrite = false; }
+        else { m.transparent = false; m.opacity = 1; m.depthWrite = true; }
+        m.needsUpdate = true;
+      });
+    });
+  }
+  function highlightAssembly() {
+    if (!assembly.root) return;
+    assembly.bodies.forEach(function (b) {
+      var on = b === assembly.selected;
+      b.group.traverse(function (o) {
+        if (!o.material || !o.material.emissive || !o.userData.mergeFace) return;
+        o.material.emissive.setHex(on ? 0x27406e : 0x000000);
+      });
+    });
+    dirty = true;
+  }
+  function previewSnap(body) {
+    var cand = cheapSnap(body);
+    assembly.bodies.forEach(function (b) {
+      b.group.traverse(function (o) {
+        if (!o.userData || !o.userData.mergeFace || !o.material || !o.material.emissive) return;
+        var hot = cand && ((b === body && o.userData.faceIndex === cand.ia) || (b === cand.other && o.userData.faceIndex === cand.ib));
+        if (hot) o.material.emissive.setHex(0x8a6a12);
+        else if (b === assembly.selected) o.material.emissive.setHex(0x27406e);
+        else o.material.emissive.setHex(0x000000);
+      });
+    });
+    dirty = true;
+  }
+  function faceRadius(f) {
+    var m = 0;
+    f.pts.forEach(function (p) { m = Math.max(m, len3(sub3(p, f.center))); });
+    return m || (f.disc ? f.disc.r : 0.2);
+  }
+  function cheapSnap(body) {
+    body.group.updateWorldMatrix(true, false);
+    var A = worldFacesOf(body);
+    var best = null;
+    assembly.bodies.forEach(function (other) {
+      if (other === body) return;
+      other.group.updateWorldMatrix(true, false);
+      var B = worldFacesOf(other);
+      for (var i = 0; i < A.length; i++) for (var j = 0; j < B.length; j++) {
+        var fa = A[i], fb = B[j];
+        var nd = dot3(fa.normal, fb.normal);
+        if (nd > -0.972) continue;
+        var gap = Math.abs(dot3(sub3(fb.center, fa.center), fa.normal));
+        if (gap > 0.7) continue;
+        var apart = inPlaneDist(fa.center, fb.center, fa.normal);
+        if (apart > faceRadius(fa) + faceRadius(fb)) continue;
+        var score = gap + (1 + nd) * 4 + apart * 0.02;
+        if (!best || score < best.score) best = { ia: i, ib: j, other: other, score: score, fa: fa, fb: fb, gapSign: dot3(sub3(fb.center, fa.center), fa.normal) };
+      }
+    });
+    return best;
+  }
+  function rotateGroupAround(group, q, point) {
+    var off = group.position.clone().sub(point);
+    off.applyQuaternion(q);
+    group.position.copy(point).add(off);
+    group.quaternion.premultiply(q);
+  }
+  function trySnapBody(body) {
+    var cand = cheapSnap(body);
+    if (!cand) return false;
+    var savedP = body.group.position.clone();
+    var savedQ = body.group.quaternion.clone();
+    var nA = tv(cand.fa.normal).normalize();
+    var nB = tv(cand.fb.normal).normalize();
+    var q = new THREE.Quaternion().setFromUnitVectors(nA, nB.clone().negate());
+    rotateGroupAround(body.group, q, tv(cand.fa.center));
+    body.group.updateWorldMatrix(true, false);
+    var fa2 = worldFacesOf(body)[cand.ia];
+    var fb2 = worldFacesOf(cand.other)[cand.ib];
+    var gap2 = dot3(fa2.normal, sub3(fb2.center, fa2.center));
+    body.group.position.addScaledVector(tv(fa2.normal), gap2);
+    body.group.updateWorldMatrix(true, false);
+    var fa3 = worldFacesOf(body)[cand.ia];
+    var fb3 = worldFacesOf(cand.other)[cand.ib];
+    var area = 0;
+    if (dot3(fa3.normal, fb3.normal) < -0.98 && Math.abs(dot3(sub3(fb3.center, fa3.center), fa3.normal)) < 0.05) area = jointMeasure(fa3, fb3);
+    if (area < 0.15) {
+      body.group.position.copy(savedP);
+      body.group.quaternion.copy(savedQ);
+      return false;
+    }
+    return true;
+  }
+  function extentOf(faces) {
+    var m = 0.4;
+    faces.forEach(function (f) { f.pts.forEach(function (p) { m = Math.max(m, Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)); }); });
+    return m;
+  }
+  function addMergeBody(shapeId, dims) {
+    initAssembly();
+    if (assembly.bodies.length >= 10) { toast('En fazla 10 cisim eklenebilir.'); return null; }
+    if (anim.merge) anim.merge = null;
+    var shape = shapeById(shapeId);
+    var d = {};
+    shape.dims.forEach(function (def) { d[def.key] = dims && dims[def.key] != null ? dims[def.key] : def.value; });
+    var faces = solidFaces(shapeId, d);
+    faces.forEach(function (f) { if (f.disc) f.areaExact = Math.PI * f.disc.r * f.disc.r; });
+    var group = new THREE.Group();
+    var ext = extentOf(faces);
+    var x = 0;
+    if (assembly.bodies.length && assembly.root.children.length) {
+      var box = new THREE.Box3().setFromObject(assembly.root);
+      if (!box.isEmpty()) x = box.max.x + ext + 0.55;
+    }
+    group.position.set(x, 0, 0);
+    var uid = assembly.uid++;
+    group.userData.bodyUid = uid;
+    var body = { uid: uid, shapeId: shapeId, dims: d, faces: faces, group: group, color: SHAPE_COLOR[shapeId] || 0x3e7bfa };
+    assembly.root.add(group);
+    assembly.bodies.push(body);
+    assembly.selected = body;
+    rebuildBodyMeshes(body, false);
+    assembly.netDirty = true;
+    findJoints();
+    assembly.bodies.forEach(function (b) { rebuildBodyMeshes(b, true); });
+    if (assembly.unfold > 0.001) rebuildMergeNet();
+    applyAssemblyVisibility();
+    highlightAssembly();
+    if (state.merge) { renderMergePanel(); renderMergeFormula(); renderMergeHud(); if (!userOrbit) fitCamera(false); }
+    dirty = true;
+    return body;
+  }
+  function removeMergeBody(body) {
+    if (!body) return;
+    assembly.root.remove(body.group);
+    disposeNode(body.group);
+    assembly.bodies = assembly.bodies.filter(function (b) { return b !== body; });
+    if (assembly.selected === body) assembly.selected = assembly.bodies[assembly.bodies.length - 1] || null;
+    assembly.netDirty = true;
+    findJoints();
+    assembly.bodies.forEach(function (b) { rebuildBodyMeshes(b, true); });
+    if (assembly.unfold > 0.001) rebuildMergeNet();
+    applyAssemblyVisibility();
+    highlightAssembly();
+    renderMergePanel();
+    renderMergeFormula();
+    renderMergeHud();
+    dirty = true;
+  }
+  function clearAssembly() {
+    assembly.bodies.slice().forEach(removeMergeBody);
+    assembly.unfold = 0;
+    assembly.selected = null;
+    if (assembly.netRoot) clearGroup(assembly.netRoot);
+    applyAssemblyVisibility();
+    renderMergePanel();
+    renderMergeFormula();
+    renderMergeHud();
+    toast('Birleştirme temizlendi.');
+  }
+  function setMergeUnfold(t, fromPlay) {
+    t = clamp(t, 0, 1);
+    if (t > 0.001 && assembly.netDirty) rebuildMergeNet();
+    assembly.unfold = t;
+    if (assembly.net && assembly.net.setT) assembly.net.setT(t);
+    applyAssemblyVisibility();
+    var lab = $('merge-unfold-val'), range = $('merge-unfold');
+    if (lab) lab.textContent = '%' + Math.round(t * 100);
+    if (range && document.activeElement !== range) range.value = String(t);
+    var note = $('merge-net-note');
+    if (note) {
+      if (!assembly.bodies.length) note.textContent = '';
+      else if (assembly.pieceCount <= 1) note.textContent = 'Tek parça açılım. Menteşeler yüzlerin ortak ayrıtıdır.';
+      else note.textContent = 'Açılım ' + assembly.pieceCount + ' parçaya bölündü; tek parçada yüzler üst üste biniyordu.';
+    }
+    if (!fromPlay && !userOrbit) fitCamera(false);
+    renderMergeHud();
+    dirty = true;
+  }
+  function playMergeUnfold() {
+    var to = assembly.unfold < 0.5 ? 1 : 0;
+    if (reduceMotion) { setMergeUnfold(to, false); return; }
+    if (assembly.netDirty) rebuildMergeNet();
+    anim.merge = { from: assembly.unfold, to: to, t0: performance.now(), dur: 1700 };
+  }
+  function onMergeDim(key, value) {
+    if (anim.merge) anim.merge = null;
+    var body = assembly.selected;
+    if (!body) return;
+    var shape = shapeById(body.shapeId);
+    var def = null;
+    shape.dims.forEach(function (d) { if (d.key === key) def = d; });
+    if (!def) return;
+    var v = clamp(value, def.min, def.max);
+    v = Math.round(v / def.step) * def.step;
+    v = Math.round(clamp(v, def.min, def.max) * 1000) / 1000;
+    body.dims[key] = v;
+    var pos = body.group.position.clone();
+    var quat = body.group.quaternion.clone();
+    body.faces = solidFaces(body.shapeId, body.dims);
+    body.faces.forEach(function (f) { if (f.disc) f.areaExact = Math.PI * f.disc.r * f.disc.r; });
+    body.group.position.copy(pos);
+    body.group.quaternion.copy(quat);
+    assembly.netDirty = true;
+    findJoints();
+    assembly.bodies.forEach(function (b) { rebuildBodyMeshes(b, true); });
+    if (assembly.unfold > 0.001) rebuildMergeNet();
+    highlightAssembly();
+    renderMergeDims();
+    renderMergeFormula();
+    renderMergeHud();
+    dirty = true;
+  }
+  function rotateSelected(axis, deg) {
+    var body = assembly.selected;
+    if (!body) { toast('Önce bir cisim seç.'); return; }
+    if (assembly.unfold > 0.02) setMergeUnfold(0, true);
+    var ax = axis === 'x' ? new THREE.Vector3(1, 0, 0) : (axis === 'y' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1));
+    var q = new THREE.Quaternion().setFromAxisAngle(ax, deg * Math.PI / 180);
+    body.group.quaternion.premultiply(q);
+    var stuck = trySnapBody(body);
+    assembly.netDirty = true;
+    findJoints();
+    assembly.bodies.forEach(function (b) { rebuildBodyMeshes(b, true); });
+    highlightAssembly();
+    renderMergeFormula();
+    renderMergeHud();
+    if (stuck) toast('Yüzler yapıştı.');
+    dirty = true;
+  }
+  function nudgeDepth(sign) {
+    var body = assembly.selected;
+    if (!body) { toast('Önce bir cisim seç.'); return; }
+    var dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    body.group.position.addScaledVector(dir, sign * 0.45);
+    var stuck = trySnapBody(body);
+    assembly.netDirty = true;
+    findJoints();
+    assembly.bodies.forEach(function (b) { rebuildBodyMeshes(b, true); });
+    highlightAssembly();
+    renderMergeFormula();
+    if (stuck) toast('Yüzler yapıştı.');
+    dirty = true;
+  }
+  function pickMerge(e) {
+    if (!assembly.ray || !assembly.root) return null;
+    var rect = canvas.getBoundingClientRect();
+    assembly.ray.setFromCamera({
+      x: ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      y: -((e.clientY - rect.top) / rect.height) * 2 + 1
+    }, camera);
+    var hits = assembly.ray.intersectObjects(assembly.root.children, true);
+    for (var i = 0; i < hits.length; i++) {
+      var o = hits[i].object;
+      while (o && !o.userData.bodyUid) o = o.parent;
+      if (!o) continue;
+      var body = bodyOf(o.userData.bodyUid);
+      if (body) return { body: body, point: hits[i].point };
+    }
+    return null;
+  }
+  function mergePointerDown(e) {
+    if (!state.merge || assembly.unfold > 0.02) return false;
+    if (e.shiftKey || (e.button !== undefined && e.button !== 0)) return false;
+    var hit = pickMerge(e);
+    if (!hit) { assembly.selected = null; highlightAssembly(); renderMergeDims(); return false; }
+    if (anim.merge) anim.merge = null;
+    assembly.selected = hit.body;
+    assembly.bodies.forEach(function (b) { rebuildBodyMeshes(b, false); });
+    highlightAssembly();
+    renderMergeDims();
+    if (assembly.tool === 'rotate') assembly.drag = { kind: 'rotate', id: e.pointerId, x: e.clientX, y: e.clientY, body: hit.body };
+    else {
+      var n = new THREE.Vector3();
+      camera.getWorldDirection(n);
+      assembly.drag = {
+        kind: 'move', id: e.pointerId, body: hit.body,
+        plane: new THREE.Plane().setFromNormalAndCoplanarPoint(n, hit.point.clone()),
+        offset: hit.body.group.position.clone().sub(hit.point)
+      };
+    }
+    return true;
+  }
+  function mergePointerMove(e) {
+    var d = assembly.drag;
+    if (!d || d.id !== e.pointerId) return false;
+    if (d.kind === 'move') {
+      var ray = assembly.ray;
+      var rect = canvas.getBoundingClientRect();
+      ray.setFromCamera({
+        x: ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        y: -((e.clientY - rect.top) / rect.height) * 2 + 1
+      }, camera);
+      var hit = new THREE.Vector3();
+      if (ray.ray.intersectPlane(d.plane, hit)) d.body.group.position.copy(hit.add(d.offset));
+    } else {
+      var dx = e.clientX - d.x, dy = e.clientY - d.y;
+      d.x = e.clientX; d.y = e.clientY;
+      if (dx || dy) {
+        var right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+        var up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+        var qYaw = new THREE.Quaternion().setFromAxisAngle(up, -dx * 0.012);
+        var qPitch = new THREE.Quaternion().setFromAxisAngle(right, dy * 0.012);
+        d.body.group.quaternion.premultiply(qPitch).premultiply(qYaw);
+      }
+    }
+    previewSnap(d.body);
+    dirty = true;
+    return true;
+  }
+  function mergePointerUp(e) {
+    var d = assembly.drag;
+    if (!d || (e && d.id !== e.pointerId)) return false;
+    assembly.drag = null;
+    var stuck = trySnapBody(d.body);
+    assembly.netDirty = true;
+    findJoints();
+    assembly.bodies.forEach(function (b) { rebuildBodyMeshes(b, true); });
+    highlightAssembly();
+    renderMergeFormula();
+    renderMergeHud();
+    if (stuck) toast('Yüzler yapıştı.');
+    dirty = true;
+    return true;
+  }
+  function refreshMergeTheme() {
+    var c = theme === 'dark' ? 0xF4F7FB : 0x1B2433;
+    [assembly.root, assembly.netRoot].forEach(function (root) {
+      if (!root) return;
+      root.traverse(function (o) {
+        if (o.material && o.material.userData && o.material.userData.themeLine) o.material.color.set(c);
+      });
+    });
+  }
+  function renderMergeDims() {
+    var box = $('dim-box');
+    if (!box) return;
+    var body = assembly.selected;
+    if (!body) { box.innerHTML = '<p class="note">Boyut için bir cisim seç. Üstteki şekle dokununca yeni cisim eklenir.</p>'; return; }
+    var shape = shapeById(body.shapeId);
+    box.innerHTML = '<h2>' + bodyLabel(body) + ' boyutları</h2>' + shape.dims.map(function (def) {
+      var v = body.dims[def.key];
+      return '<div class="dim-row"><div class="dim-top"><span>' + def.name + '</span><span class="dim-val" id="mval-' + def.key + '">' + fmt(v) + ' cm</span></div>' +
+        '<div class="dim-ctrl"><button type="button" class="step" data-mstep="' + def.key + '" data-dir="-1" aria-label="azalt">−</button>' +
+        '<input data-mdim="' + def.key + '" type="range" min="' + def.min + '" max="' + def.max + '" step="' + def.step + '" value="' + v + '" aria-label="' + def.name + '">' +
+        '<button type="button" class="step" data-mstep="' + def.key + '" data-dir="1" aria-label="artır">+</button></div></div>';
+    }).join('');
+  }
+  function renderMergePanel() {
+    $('panel-head').innerHTML = '<h2>Birleştirme modu</h2><p class="blurb">Cisimler serbestçe taşınır ve her yöne döndürülür. Yakın yüzlerin düzlemleri çakışınca yapışırlar. Izgara yok.</p>';
+    renderMergeDims();
+    var tool = assembly.tool;
+    $('tools-box').innerHTML =
+      '<h2>Taşı ve döndür</h2><div class="seg" role="group" aria-label="Araç">' +
+      '<button type="button" data-merge-tool="move" aria-pressed="' + (tool === 'move') + '">Taşı</button>' +
+      '<button type="button" data-merge-tool="rotate" aria-pressed="' + (tool === 'rotate') + '">Döndür</button></div>' +
+      '<p class="note">Taşı: sürükleyince cisim ekran düzleminde kayar. Döndür: sürükleyince serbestçe döner.</p>' +
+      '<div class="axis-grid">' +
+      '<button type="button" data-rot="x" data-deg="-90">X −90°</button><button type="button" data-rot="x" data-deg="90">X +90°</button>' +
+      '<button type="button" data-rot="y" data-deg="-90">Y −90°</button><button type="button" data-rot="y" data-deg="90">Y +90°</button>' +
+      '<button type="button" data-rot="z" data-deg="-90">Z −90°</button><button type="button" data-rot="z" data-deg="90">Z +90°</button>' +
+      '</div>' +
+      '<div class="seg" style="margin-top:8px">' +
+      '<button type="button" data-depth="-1">Yaklaştır</button><button type="button" data-depth="1">Uzaklaştır</button></div>' +
+      '<p class="note">Yaklaştır ve uzaklaştır, seçili cismi bakış doğrultusunda oynatır.</p>' +
+      '<div class="seg" style="margin-top:8px">' +
+      '<button type="button" data-merge-action="delete">Seçileni sil</button>' +
+      '<button type="button" data-merge-action="clear">Tümünü temizle</button></div>';
+    var list = assembly.bodies.map(function (b) {
+      var raw = (SHAPE_COLOR[b.shapeId] || 0x888888).toString(16);
+      while (raw.length < 6) raw = '0' + raw;
+      var col = '#' + raw;
+      return '<button type="button" class="piece-btn' + (b === assembly.selected ? ' sel' : '') + '" data-piece="' + b.uid + '"><i class="swatch" style="background:' + col + '"></i><span>' + bodyLabel(b) + '</span></button>';
+    }).join('');
+    $('task-box').innerHTML =
+      '<h2>Parçalar</h2>' + (list || '<p class="note">Henüz cisim yok. Üstten bir şekle dokun.</p>') +
+      '<h2>Açılım</h2><p class="note">Birleşmiş yapının dış yüzleri, ortak ayrıtlar menteşe olacak şekilde açılır.</p>' +
+      '<div class="dim-top"><span>Açılma oranı</span><span id="merge-unfold-val">%' + Math.round(assembly.unfold * 100) + '</span></div>' +
+      '<div class="dim-ctrl"><button type="button" class="step" id="merge-unfold-minus" aria-label="Açılımı azalt">−</button>' +
+      '<input id="merge-unfold" type="range" min="0" max="1" step="0.01" value="' + assembly.unfold + '" aria-label="Birleşik açılım">' +
+      '<button type="button" class="step" id="merge-unfold-plus" aria-label="Açılımı artır">+</button></div>' +
+      '<button type="button" class="primary" id="merge-unfold-play" style="margin-top:8px">Açılımı oynat</button>' +
+      '<p class="note" id="merge-net-note"></p>';
+    setMergeUnfold(assembly.unfold, true);
+  }
+  function renderMergeFormula() {
+    var box = $('formula-box');
+    if (!box) return;
+    if (!assembly.bodies.length) {
+      box.innerHTML = '<p class="note">Cisim ekleyince toplam hacim ve dış yüzey burada adım adım görünür.</p>';
+      return;
+    }
+    findJoints();
+    var sumV = 0, sumA = 0, approx = false, partsV = [], partsA = [];
+    var html = '';
+    assembly.bodies.forEach(function (b) {
+      var m = MATH[b.shapeId](b.dims);
+      sumV += m.V; sumA += m.A;
+      if (m.approx) approx = true;
+      var label = bodyLabel(b);
+      partsV.push(fmt(m.V));
+      partsA.push(fmt(m.A));
+      html += '<h2>' + label + '</h2>';
+      html += m.stepsV.map(function (s, i) { return '<p class="step-line' + (i === m.stepsV.length - 1 ? ' result' : '') + '">' + s + '</p>'; }).join('');
+      html += m.stepsA.map(function (s, i) { return '<p class="step-line' + (i === m.stepsA.length - 1 ? ' result' : '') + '">' + s + '</p>'; }).join('');
+    });
+    var glue = 0;
+    assembly.joints.forEach(function (j) { glue += j.area; });
+    var eq = approx ? '≈ ' : '= ';
+    html += '<h2>Toplam hacim</h2>';
+    html += '<p class="step-line">Hacimler: ' + partsV.join(' + ') + '</p>';
+    html += '<p class="step-line result">Toplam hacim ' + eq + fmt(sumV) + ' ' + cm3() + '</p>';
+    if (assembly.penetrating) html += '<p class="note">Bazı cisimler iç içe geçiyor. Bu toplam her cismin kendi hacmidir; ortak bölge düşülmemiştir. Yüzleri çakıştır.</p>';
+    else html += '<p class="note">Cisimler yalnızca yüzlerinden birleşiyorsa hacimler toplanır.</p>';
+    html += '<h2>Toplam yüzey</h2>';
+    html += '<p class="step-line">Yüzeyler: ' + partsA.join(' + ') + '</p>';
+    html += '<p class="step-line">Yüzeyler toplamı ' + eq + fmt(sumA) + ' ' + cm2() + '</p>';
+    if (!assembly.joints.length) {
+      html += '<p class="step-line">Yapışan yüzey yok.</p>';
+      html += '<p class="step-line result">Dış yüzey ' + eq + fmt(sumA) + ' ' + cm2() + '</p>';
+    } else {
+      assembly.joints.forEach(function (j, i) {
+        html += '<p class="step-line">Yapışan bölge ' + (i + 1) + ' (' + bodyLabel(j.aBody) + ' / ' + j.fa.name + ' ∩ ' + bodyLabel(j.bBody) + ' / ' + j.fb.name + ') = ' + fmt(j.area) + ' ' + cm2() + '</p>';
+      });
+      html += '<p class="step-line">Bu bölge iki cisimde birden sayılır. Çıkan pay = 2 × ' + fmt(glue) + ' = ' + fmt(2 * glue) + ' ' + cm2() + '</p>';
+      html += '<p class="step-line result">Dış yüzey = ' + fmt(sumA) + ' − ' + fmt(2 * glue) + ' ' + (approx ? '≈ ' : '= ') + fmt(sumA - 2 * glue) + ' ' + cm2() + '</p>';
+    }
+    box.innerHTML = html;
+  }
+  function renderMergeHud() {
+    var n = assembly.bodies.length;
+    $('hud-name').textContent = 'Birleştirme';
+    $('hud-counts').textContent = n ? (n + ' cisim · ' + assembly.joints.length + ' yapışma') : 'Cisim ekle';
+    var notes = [];
+    if (!n) notes.push('Üstten bir şekle dokun. Sürükleyerek taşı, döndür modunda çevir.');
+    else notes.push(assembly.tool === 'rotate' ? 'Sürükleyince seçili cisim döner.' : 'Sürükleyince seçili cisim ekran düzleminde kayar.');
+    if (assembly.penetrating) notes.push('Cisimler iç içe geçiyor.');
+    if (assembly.unfold > 0.04 && assembly.split) notes.push('Açılım ' + assembly.pieceCount + ' parçaya bölündü.');
+    $('hud-note').textContent = notes.join(' ');
+    $('stage-hint').textContent = assembly.tool === 'rotate'
+      ? 'Cisimde sürükle: döndür · Boşta sürükle: kamerayı döndür'
+      : 'Cisimde sürükle: taşı · Boşta sürükle: kamerayı döndür · İki parmak: yakınlaştır';
+  }
+  function setMergeMode(on) {
+    on = !!on;
+    initAssembly();
+    if (on === !!state.merge) {
+      var btn0 = $('merge-btn');
+      if (btn0) btn0.setAttribute('aria-pressed', on ? 'true' : 'false');
+      return;
+    }
+    state.merge = on;
+    var btn = $('merge-btn');
+    if (btn) btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (on) {
+      if (current && current.root) current.root.visible = false;
+      if (!assembly.bodies.length) addMergeBody(state.shapeId || 'kup');
+      applyAssemblyVisibility();
+      renderMergePanel();
+      renderMergeFormula();
+      renderMergeHud();
+      document.querySelectorAll('#shape-bar button').forEach(function (b) {
+        b.classList.remove('on');
+        b.setAttribute('aria-pressed', 'false');
+      });
+      userOrbit = false;
+      fitCamera(true);
+    } else {
+      assembly.drag = null;
+      if (anim.merge) anim.merge = null;
+      if (assembly.root) assembly.root.visible = false;
+      if (assembly.netRoot) assembly.netRoot.visible = false;
+      if (current && current.root) current.root.visible = true;
+      document.querySelectorAll('#shape-bar button').forEach(function (b) {
+        var hit = b.dataset.shape === state.shapeId;
+        b.classList.toggle('on', hit);
+        b.setAttribute('aria-pressed', String(hit));
+      });
+      renderPanel();
+      renderFormula();
+      renderHud();
+      userOrbit = false;
+      fitCamera(true);
+    }
+    dirty = true;
+  }
+  function mergeReportNumbers() {
+    findJoints();
+    var sumV = 0, sumA = 0, glue = 0;
+    assembly.bodies.forEach(function (b) {
+      var m = MATH[b.shapeId](b.dims);
+      sumV += m.V; sumA += m.A;
+    });
+    assembly.joints.forEach(function (j) { glue += j.area; });
+    return { V: sumV, A: sumA - 2 * glue, glue: glue, joints: assembly.joints.length, pieces: assembly.pieceCount };
+  }
+
+  function mergeSelfTest() {
+    var problems = [];
+    function check(cond, msg) { if (!cond) problems.push(msg); }
+    setMergeMode(true);
+    assembly.bodies.slice().forEach(removeMergeBody);
+    var A = addMergeBody('kup', { a: 4 });
+    var B = addMergeBody('kup', { a: 4 });
+    A.group.position.set(0, 0, 0);
+    A.group.quaternion.identity();
+    B.group.position.set(4.35, 0, 0);
+    B.group.quaternion.identity();
+    A.group.updateMatrixWorld(true);
+    B.group.updateMatrixWorld(true);
+    var stuck = trySnapBody(B);
+    check(stuck, 'küp yapışmadı');
+    check(Math.abs(B.group.position.x - 4) < 0.05, 'snap x ' + B.group.position.x.toFixed(3));
+    check(Math.abs(B.group.position.y) < 0.05 && Math.abs(B.group.position.z) < 0.05, 'snap yz');
+    var rep = mergeReportNumbers();
+    check(Math.abs(rep.V - 128) < 1e-3, 'hacim ' + rep.V);
+    check(Math.abs(rep.glue - 16) < 0.2, 'yapışma ' + rep.glue);
+    check(Math.abs(rep.A - 160) < 0.4, 'alan ' + rep.A);
+    setMergeUnfold(0, true);
+    rebuildMergeNet();
+    setMergeUnfold(1, true);
+    check(assembly.pieceCount >= 1, 'parça yok');
+    var ys = [];
+    assembly.netRoot.updateMatrixWorld(true);
+    assembly.netRoot.traverse(function (o) {
+      if (!o.userData || !o.userData.mergeFace || !o.geometry) return;
+      var pos = o.geometry.attributes.position;
+      for (var i = 0; i < pos.count; i += Math.max(1, Math.floor(pos.count / 4))) {
+        ys.push(o.localToWorld(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i))));
+      }
+    });
+    if (ys.length > 4) {
+      var n0 = new THREE.Vector3().subVectors(ys[1], ys[0]).cross(new THREE.Vector3().subVectors(ys[2], ys[0])).normalize();
+      var far = 0;
+      ys.forEach(function (p) { far = Math.max(far, Math.abs(new THREE.Vector3().subVectors(p, ys[0]).dot(n0))); });
+      if (assembly.pieceCount === 1) check(far < 0.08, 'açılım düzlemsel değil ' + far.toFixed(3));
+    }
+    var tri = MATH.ucgenpiramit({ a: 4, h: 6 });
+    var base = Math.sqrt(3) / 4 * 16;
+    check(Math.abs(tri.V - base * 6 / 3) < 1e-6, 'üçgen piramit hacim');
+    var fr = MATH.kesikpiramit({ a: 4, b: 2, h: 3 });
+    check(Math.abs(fr.V - 28) < 1e-6, 'kesik piramit hacim ' + fr.V);
+    var hex = MATH.altigen({ a: 2, h: 3 });
+    check(Math.abs(hex.V - (3 * Math.sqrt(3) / 2) * 4 * 3) < 1e-6, 'altıgen hacim');
+    var kc = MATH.kesikkoni({ R: 3, r: 1, h: 2 });
+    check(Math.abs(kc.V - Math.PI * 2 / 3 * (9 + 3 + 1)) < 1e-6, 'kesik koni hacim');
+    var hk = MATH.yarimkure({ r: 3 });
+    check(Math.abs(hk.V - 18 * Math.PI) < 1e-6 && Math.abs(hk.A - 27 * Math.PI) < 1e-6, 'yarım küre');
+    var pen = MATH.besgen({ a: 2, h: 3 });
+    check(Math.abs(pen.V - regArea(5, 2) * 3) < 1e-6, 'beşgen hacim');
+    setMergeMode(false);
+    return problems;
+  }
+
   function boot() {
     if (window.__threeFailed || typeof THREE === 'undefined') {
       showError('Three.js kütüphanesi yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.');
@@ -2851,6 +5263,9 @@
         setTheme: function (name) { theme = name; applyTheme(); },
         reset: resetAll,
         selfTest: selfTest,
+        setMerge: setMergeMode,
+        addBody: addMergeBody,
+        mergeTest: mergeSelfTest,
         render: function () { renderer.render(scene, camera); },
         metrics: function () { return MATH[state.shapeId](dimsNow()); }
       };
