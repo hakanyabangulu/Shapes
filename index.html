@@ -1,0 +1,2870 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="3B Cisimler">
+<meta name="theme-color" content="#d9e4f5">
+<meta name="format-detection" content="telephone=no">
+<title>3B Cisimler — Geometri Atölyesi</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%232F5ED7'/%3E%3Cpath d='M90 38 L140 66 V118 L90 146 L40 118 V66 Z' fill='%23E8F0FF'/%3E%3Cpath d='M90 92 L90 146 L40 118 V92 Z' fill='%233E7BFA'/%3E%3Cpath d='M90 92 L140 66 V118 L90 146 Z' fill='%231D4EBF'/%3E%3Cpath d='M90 38 L140 66 L90 92 L40 66 Z' fill='%23FFFFFF'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%232F5ED7'/%3E%3Cpath d='M90 38 L140 66 V118 L90 146 L40 118 V66 Z' fill='%23E8F0FF'/%3E%3Cpath d='M90 92 L90 146 L40 118 V92 Z' fill='%233E7BFA'/%3E%3Cpath d='M90 92 L140 66 V118 L90 146 Z' fill='%231D4EBF'/%3E%3Cpath d='M90 38 L140 66 L90 92 L40 66 Z' fill='%23FFFFFF'/%3E%3C/svg%3E">
+<script>
+(function () {
+  try {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m && dark) m.setAttribute('content', '#0e1624');
+  } catch (e) {}
+})();
+</script>
+<style>
+  :root {
+    --bg: #eef2f8;
+    --bg-elev: #ffffff;
+    --ink: #172033;
+    --muted: #4c5a70;
+    --line: #d5deea;
+    --accent: #2f5ed7;
+    --accent-ink: #ffffff;
+    --chip: #e7edf7;
+    --stage: #d9e4f5;
+    --hud: rgba(255,255,255,.92);
+    --ok: #0c6b40;
+    --ok-bg: #e5f6ee;
+    --bad: #8a4b00;
+    --bad-bg: #fff3df;
+    --shadow: 0 8px 28px rgba(23,32,51,.08);
+    --formula: #f6f8fc;
+    --track: #c9d4e6;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #101722;
+    --bg-elev: #1a2333;
+    --ink: #e7eef8;
+    --muted: #a9b6c9;
+    --line: #2c3a50;
+    --accent: #9eb6ff;
+    --accent-ink: #101722;
+    --chip: #243044;
+    --stage: #0e1624;
+    --hud: rgba(16,23,34,.9);
+    --ok: #8ee0b8;
+    --ok-bg: #163528;
+    --bad: #ffc56e;
+    --bad-bg: #3a2c12;
+    --shadow: 0 8px 28px rgba(0,0,0,.35);
+    --formula: #141c2b;
+    --track: #3a4b66;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
+  body {
+    position: fixed; inset: 0; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 17px; line-height: 1.4;
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--accent); outline-offset: 2px;
+  }
+  #app {
+    height: 100%; height: 100dvh;
+    display: flex; flex-direction: column; min-height: 0;
+    padding-top: env(safe-area-inset-top);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 8px 12px 4px; min-height: 56px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand svg { width: 36px; height: 36px; flex: none; }
+  h1 { font-size: 22px; line-height: 1.1; margin: 0; }
+  .brand p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .header-actions { display: flex; gap: 8px; flex: none; }
+  .header-actions button, .step, .seg button, .chip, .choice, .primary {
+    min-height: 44px; min-width: 44px;
+    border-radius: 12px; border: 2px solid var(--line);
+    background: var(--bg-elev); padding: 8px 12px; font-weight: 650;
+  }
+  .header-actions button:active, .step:active, .chip:active, .choice:active, .primary:active { transform: scale(.98); }
+  #shape-bar {
+    display: flex; gap: 8px; overflow-x: auto; padding: 4px 12px 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .shape-btn {
+    flex: 0 0 auto; min-width: 96px; max-width: 132px; min-height: 72px;
+    border-radius: 14px; border: 2px solid var(--line); background: var(--bg-elev);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; padding: 6px 8px; text-align: center;
+  }
+  .shape-btn svg { width: 32px; height: 32px; }
+  .shape-btn span { font-size: 13px; font-weight: 700; line-height: 1.15; }
+  .shape-btn.on {
+    background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+    box-shadow: var(--shadow);
+  }
+  #workspace { flex: 1; min-height: 0; display: flex; flex-direction: row; gap: 0; }
+  #stage {
+    flex: 1; min-width: 0; min-height: 240px; position: relative;
+    background: var(--stage); touch-action: none; overflow: hidden;
+  }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #hud, #stage-hint { position: absolute; pointer-events: none; z-index: 2; }
+  #hud {
+    top: 10px; left: 10px; max-width: min(420px, calc(100% - 20px));
+    background: var(--hud); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 12px; box-shadow: var(--shadow);
+  }
+  #hud strong { display: block; font-size: 18px; }
+  #hud-counts { font-weight: 700; margin-top: 2px; }
+  #hud-note { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  #stage-hint {
+    left: 10px; right: 10px; bottom: 8px; text-align: center;
+    color: var(--ink); font-size: 14px; font-weight: 650;
+    background: var(--hud); border-radius: 999px; padding: 6px 10px;
+    border: 1px solid var(--line);
+  }
+  #panel {
+    width: min(400px, 38vw); min-width: 300px; min-height: 0;
+    display: flex; flex-direction: column;
+    background: var(--bg); border-left: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #panel-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px; touch-action: pan-y; }
+  #formula-box {
+    flex: 0 0 auto; max-height: 42%; overflow: auto; overscroll-behavior: contain;
+    border-top: 1px solid var(--line); background: var(--formula);
+    padding: 10px 12px 12px; touch-action: pan-y;
+  }
+  .blurb { color: var(--muted); margin: 4px 0 10px; }
+  h2 { font-size: 18px; margin: 16px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  .dim-row { margin-bottom: 10px; }
+  .dim-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 750; }
+  .dim-val { font-variant-numeric: tabular-nums; }
+  .dim-ctrl { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; gap: 8px; align-items: center; }
+  .step { padding: 0; font-size: 26px; line-height: 1; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; margin: 0;
+  }
+  input[type="range"]::-webkit-slider-runnable-track { height: 8px; background: var(--track); border-radius: 99px; }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 32px; height: 32px; margin-top: -12px; border-radius: 50%;
+    background: var(--accent); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35);
+  }
+  input[type="range"]::-moz-range-track { height: 8px; background: var(--track); border-radius: 99px; }
+  input[type="range"]::-moz-range-thumb {
+    width: 32px; height: 32px; border-radius: 50%; background: var(--accent); border: 3px solid #fff;
+  }
+  .seg, .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg button[aria-pressed="true"], .chip[aria-pressed="true"], .shape-btn.on {
+    font-weight: 800;
+  }
+  .seg button[aria-pressed="true"], .chip[aria-pressed="true"] {
+    background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+  }
+  .chip[aria-pressed="true"]::before { content: "✓ "; }
+  details { border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; background: var(--bg-elev); margin: 8px 0; }
+  summary { min-height: 44px; display: flex; align-items: center; font-weight: 750; cursor: pointer; }
+  details ul { margin: 0 0 10px; padding-left: 18px; }
+  .card { background: var(--bg-elev); border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin-top: 8px; }
+  .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .summary div { background: var(--chip); border-radius: 12px; padding: 8px 10px; }
+  .summary span { color: var(--muted); font-size: 14px; font-weight: 700; }
+  .summary strong { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .step-line { margin: 3px 0; }
+  .step-line.result { font-weight: 800; color: var(--accent); }
+  .note { color: var(--muted); font-size: 15px; }
+  .task { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+  .task p { margin: 0 0 8px; }
+  .task form, .choices { display: flex; gap: 8px; align-items: stretch; }
+  .task input[type="text"] {
+    flex: 1; min-height: 44px; font-size: 18px; border-radius: 12px;
+    border: 2px solid var(--line); background: var(--bg); padding: 8px 10px;
+  }
+  .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .feedback { min-height: 1.3em; font-weight: 700; margin-top: 8px; }
+  .feedback.ok { color: var(--ok); background: var(--ok-bg); border-radius: 10px; padding: 8px; }
+  .feedback.bad { color: var(--bad); background: var(--bad-bg); border-radius: 10px; padding: 8px; }
+  .legend { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 8px 14px; }
+  .legend li { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+  .sw { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(0,0,0,.3); display: inline-block; }
+  .sw.taban { background: radial-gradient(circle, #fff 2.2px, transparent 2.6px) 0 0 / 8px 8px, #2f6fe0; }
+  .sw.yan { background: repeating-linear-gradient(135deg, #e07a1f, #e07a1f 4px, #fff 4px, #fff 7px); }
+  .sw.kure { background: #2c8fb4; }
+  .sw.h { background: repeating-linear-gradient(90deg, #1b2433, #1b2433 3px, transparent 3px, transparent 7px), #ffe14a; }
+  #toast {
+    position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(12px); max-width: min(520px, calc(100% - 24px));
+    background: #172033; color: #fff; padding: 12px 16px; border-radius: 14px;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+    z-index: 5; text-align: center; font-weight: 650;
+  }
+  :root[data-theme="dark"] #toast { background: #e7eef8; color: #172033; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #error[hidden], [hidden] { display: none !important; }
+  #error {
+    min-height: 100%; display: grid; place-items: center; padding: 24px;
+    background: var(--bg); color: var(--ink);
+  }
+  .error-card {
+    max-width: 460px; background: var(--bg-elev); border-radius: 18px;
+    padding: 24px; border: 1px solid var(--line); box-shadow: var(--shadow);
+  }
+  .error-card h1 { margin: 8px 0; font-size: 26px; }
+  @media (max-aspect-ratio: 1/1), (max-width: 860px) {
+    #workspace { flex-direction: column; }
+    #stage { flex: 0 0 auto; height: 48dvh; min-height: 260px; }
+    #panel { width: 100%; min-width: 0; border-left: 0; border-top: 1px solid var(--line); flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="error" hidden role="alert">
+  <div class="error-card">
+    <div aria-hidden="true" style="font-size:42px">📦</div>
+    <h1>3B görüntü açılamadı</h1>
+    <p id="error-text"></p>
+  </div>
+</div>
+<div id="app">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="8" fill="#2F5ED7"/>
+        <path d="M18 6 L30 12 V24 L18 30 L6 24 V12 Z" fill="#E8F0FF"/>
+        <path d="M18 18 L18 30 L6 24 V18 Z" fill="#3E7BFA"/>
+        <path d="M18 18 L30 12 V24 L18 30 Z" fill="#1D4EBF"/>
+        <path d="M18 6 L30 12 L18 18 L6 12 Z" fill="#fff"/>
+      </svg>
+      <div>
+        <h1>3B Cisimler</h1>
+        <p>Ortaokul geometri atölyesi</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="theme-btn">Koyu tema</button>
+      <button type="button" id="reset-btn">Sıfırla</button>
+    </div>
+  </header>
+  <nav id="shape-bar" aria-label="Cisim seç"></nav>
+  <div id="workspace">
+    <div id="stage">
+      <div id="hud">
+        <strong id="hud-name">Küp</strong>
+        <div id="hud-counts"></div>
+        <div id="hud-note"></div>
+      </div>
+      <div id="stage-hint"></div>
+    </div>
+    <aside id="panel">
+      <div id="panel-scroll">
+        <div id="panel-head"></div>
+        <div id="dim-box"></div>
+        <div id="tools-box"></div>
+        <div id="task-box"></div>
+      </div>
+      <div id="formula-box" aria-live="polite"></div>
+    </aside>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p>Bu atölye için JavaScript gerekir.</p></noscript>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__threeFailed=true"></script>
+<script id="app">
+(function () {
+  'use strict';
+
+  var HOME_THETA = 0.62;
+  var HOME_PHI = 1.08;
+  var FACE_PALETTE = [0x0072B2, 0xE69F00, 0x009E73, 0xCC79A7, 0x56B4E9, 0xD55E00, 0xF0E442, 0x882255];
+  var SHAPE_COLOR = {
+    kup: 0x3e7bfa, prizma: 0x0e9f8e, ucgen: 0xe07a1f, piramit: 0x7c5cd6,
+    silindir: 0x2f9e44, koni: 0xd98324, kure: 0x2c8fb4
+  };
+
+  var state = {
+    shapeId: 'kup',
+    unfold: 0,
+    sectionMode: 'none',
+    sectionU: 0.5,
+    unitCubes: false,
+    dims: {},
+    view: { mode: 'solid', faces: false, edges: false, verts: false, parts: false, labels: true }
+  };
+  var progress = {};
+  var theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var theta = HOME_THETA, phi = HOME_PHI, radius = 12, userOrbit = false;
+  var target = null;
+  var scene, camera, renderer, stage, canvas;
+  var current = null;
+  var dirty = true;
+  var anim = { unfold: null };
+  var pointers = new Map();
+  var pinch = null;
+  var panDrag = null;
+  var toastTimer = 0;
+  var PAT = {};
+  var sharedTextures = typeof WeakSet === 'function' ? new WeakSet() : null;
+
+  function $(id) { return document.getElementById(id); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function fmt(n) {
+    if (!isFinite(n)) return '—';
+    var r = Math.round(n * 100) / 100;
+    if (Math.abs(r - Math.round(r)) < 1e-9) return String(Math.round(r));
+    var s = r.toFixed(2);
+    if (s.charAt(s.length - 1) === '0') s = s.slice(0, -1);
+    return s.replace('.', ',');
+  }
+  function cm2() { return 'cm<sup>2</sup>'; }
+  function cm3() { return 'cm<sup>3</sup>'; }
+  function toast(msg) {
+    var el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
+  }
+  function isIntCm(v) { return Math.abs(v - Math.round(v)) < 1e-3; }
+  function wholeCm(v) { return Math.floor(Math.round(v * 1000) / 1000 + 1e-6); }
+  function hypot2(x, y) { return Math.sqrt(x * x + y * y); }
+  function shapeById(id) {
+    for (var i = 0; i < SHAPES.length; i++) if (SHAPES[i].id === id) return SHAPES[i];
+    throw new Error('Cisim yok');
+  }
+  function defaultDims(shape) {
+    var o = {};
+    shape.dims.forEach(function (d) { o[d.key] = d.value; });
+    return o;
+  }
+  function dimsNow() { return state.dims[state.shapeId]; }
+  function lookOf(dims) {
+    var S = 1;
+    Object.keys(dims).forEach(function (k) { S = Math.max(S, Number(dims[k]) || 1); });
+    return {
+      S: S,
+      edgeR: Math.max(0.02, S * 0.014),
+      vertR: Math.max(0.05, S * 0.03),
+      dimR: Math.max(0.022, S * 0.011),
+      pad: Math.max(0.28, S * 0.16),
+      labH: Math.max(0.34, S * 0.12)
+    };
+  }
+  function parseAnswer(raw) {
+    if (raw == null) return null;
+    var s = String(raw).trim().toLocaleLowerCase('tr');
+    if (/üçte\s*bir/.test(s)) return 1 / 3;
+    s = s.replace(/\s+/g, '').replace(/,/g, '.');
+    s = s.replace(/cm³|cm²|cm3|cm2|cm|katı|kat/g, '');
+    if (!s) return null;
+    if (/^-?\d+(\.\d+)?\/-?\d+(\.\d+)?$/.test(s)) {
+      var p = s.split('/');
+      var a = parseFloat(p[0]), b = parseFloat(p[1]);
+      if (!b) return null;
+      return a / b;
+    }
+    var n = parseFloat(s);
+    return isFinite(n) ? n : null;
+  }
+  function nearly(a, b) {
+    return Math.abs(a - b) <= Math.max(0.05, Math.abs(b) * 0.015);
+  }
+
+  function qNum(prompt, solve, label, hint, explain) {
+    return { type: 'number', prompt: prompt, solve: solve, answerLabel: label, hint: hint, explain: explain };
+  }
+  function qChoice(prompt, choices, answer, hint, explain) {
+    return { type: 'choice', prompt: prompt, choices: choices, answer: answer, hint: hint, explain: explain, answerLabel: function () { return choices[answer]; } };
+  }
+  function qDyn(promptFn, solve, hint, explainFn) {
+    return { type: 'number', dynamic: true, prompt: promptFn, solve: solve, answerLabel: function (d) { return fmt(solve(d)); }, hint: hint, explain: explainFn };
+  }
+
+  var SHAPES = [
+    {
+      id: 'kup', name: 'Küp', unitCubes: true, euler: true, curved: false,
+      blurb: 'Tüm ayrıtları eşit, tüm yüzleri kare olan prizmadır. Üç boyuta da a denir.',
+      counts: { f: 6, e: 12, v: 8 },
+      countNote: '6 kare yüz, 12 ayrıt, 8 köşe.',
+      dims: [{ key: 'a', name: 'Ayrıt uzunluğu (a)', min: 1, max: 10, step: 0.1, value: 4 }],
+      questions: [
+        qNum('Ayrıt uzunluğu 2 katına çıkarsa hacim kaç katına çıkar?', function () { return 8; }, function () { return '8'; },
+          'Hacim a×a×a ile bulunur. 2×2×2 kaç eder?',
+          'V = a³. (2a)³ = 8a³ olduğu için hacim 8 katına çıkar.'),
+        qNum('Ayrıt uzunluğu 2 katına çıkarsa yüzey alanı kaç katına çıkar?', function () { return 4; }, function () { return '4'; },
+          'Yüzey alanı a² ile orantılıdır. 2² kaç eder?',
+          'Alan a² ile büyür. (2a)² = 4a², yani 4 kat.'),
+        qDyn(function (d) { return 'Şu an ayrıt ' + fmt(d.a) + ' cm. Hacim kaç cm³?'; },
+          function (d) { return d.a * d.a * d.a; },
+          'V = a × a × a. Üç kez çarp.',
+          function (d) { return 'V = ' + fmt(d.a) + ' × ' + fmt(d.a) + ' × ' + fmt(d.a) + ' = ' + fmt(d.a * d.a * d.a) + ' cm³.'; })
+      ]
+    },
+    {
+      id: 'prizma', name: 'Dikdörtgenler prizması', unitCubes: true, euler: true, curved: false,
+      blurb: 'Karşılıklı yüzleri eşit dikdörtgen olan dik prizmadır. Hacim en × boy × yüksekliktir.',
+      counts: { f: 6, e: 12, v: 8 },
+      countNote: '6 dikdörtgen yüz, 12 ayrıt, 8 köşe.',
+      dims: [
+        { key: 'a', name: 'En (a)', min: 1, max: 10, step: 0.1, value: 4 },
+        { key: 'b', name: 'Boy (b)', min: 1, max: 10, step: 0.1, value: 3 },
+        { key: 'h', name: 'Yükseklik (h)', min: 1, max: 10, step: 0.1, value: 5 }
+      ],
+      questions: [
+        qNum('Yalnızca yüksekliği 2 katına çıkarırsan hacim kaç katına çıkar?', function () { return 2; }, function () { return '2'; },
+          'V = a × b × h. Yalnızca h değişiyor.',
+          'a ve b aynı kalırsa hacim yükseklikle doğru orantılıdır; 2 katına çıkar.'),
+        qChoice('En, boy ve yüksekliğin yerini değiştirirsen hacim değişir mi?', ['Değişmez', '2 katına çıkar', 'Yarıya iner'], 0,
+          '3×4×5 ile 5×3×4 aynı mıdır?',
+          'Çarpmada sıra değişince çarpım değişmez. Hacim aynı kalır.'),
+        qDyn(function (d) { return 'Şu anki ölçülerle hacim kaç cm³?'; },
+          function (d) { return d.a * d.b * d.h; },
+          'V = a × b × h.',
+          function (d) { return 'V = ' + fmt(d.a) + ' × ' + fmt(d.b) + ' × ' + fmt(d.h) + ' = ' + fmt(d.a * d.b * d.h) + ' cm³.'; })
+      ]
+    },
+    {
+      id: 'ucgen', name: 'Üçgen prizma', unitCubes: true, euler: true, curved: false,
+      blurb: 'Tabanları dik üçgen olan dik prizmadır. Hacim, taban alanı ile yüksekliğin çarpımıdır.',
+      counts: { f: 5, e: 9, v: 6 },
+      countNote: '5 yüz (2 üçgen + 3 dikdörtgen), 9 ayrıt, 6 köşe.',
+      dims: [
+        { key: 'a', name: 'Dik kenar (a)', min: 1, max: 10, step: 0.1, value: 3 },
+        { key: 'b', name: 'Dik kenar (b)', min: 1, max: 10, step: 0.1, value: 4 },
+        { key: 'h', name: 'Yükseklik (h)', min: 1, max: 10, step: 0.1, value: 5 }
+      ],
+      questions: [
+        qNum('Tabanın iki dik kenarı da 2 katına çıkarsa taban alanı kaç katına çıkar?', function () { return 4; }, function () { return '4'; },
+          'Taban alanı a×b/2. Her iki kenar 2 kat olursa çarpım kaç kat olur?',
+          '(2a)×(2b)/2 = 4×(ab/2). Taban alanı 4 katına çıkar.'),
+        qNum('Yüksekliği yarıya indirirsen hacim önceki hacmin kaç katı olur?', function () { return 0.5; }, function () { return '1/2'; },
+          'Hacim = taban alanı × yükseklik.',
+          'Taban aynı kalır, yükseklik yarıya inerse hacim de yarıya iner.'),
+        qDyn(function (d) { return 'Şu anki ölçülerle hacim kaç cm³?'; },
+          function (d) { return d.a * d.b / 2 * d.h; },
+          'Önce taban alanı a×b/2, sonra yükseklikle çarp.',
+          function (d) { return 'V = (' + fmt(d.a) + '×' + fmt(d.b) + '/2)×' + fmt(d.h) + ' = ' + fmt(d.a * d.b / 2 * d.h) + ' cm³.'; })
+      ]
+    },
+    {
+      id: 'piramit', name: 'Kare dik piramit', unitCubes: false, euler: true, curved: false,
+      blurb: 'Tabanı kare, yan yüzleri ikizkenar üçgen olan dik piramittir. Hacmi, aynı tabanlı prizmanın üçte biridir.',
+      counts: { f: 5, e: 8, v: 5 },
+      countNote: '5 yüz (1 kare + 4 üçgen), 8 ayrıt, 5 köşe.',
+      dims: [
+        { key: 'a', name: 'Taban ayrıtı (a)', min: 1, max: 10, step: 0.1, value: 6 },
+        { key: 'h', name: 'Yükseklik (h)', min: 1, max: 10, step: 0.1, value: 4 }
+      ],
+      questions: [
+        qNum('Aynı taban ve yüksekliğe sahip dikdörtgenler prizmasının hacminin kaç katıdır?', function () { return 1 / 3; }, function () { return '1/3'; },
+          'Piramit hacminde 1/3 çarpanı vardır. 1/3 yazabilirsin.',
+          'V = a²h/3. Aynı tabanlı prizmanın hacmi a²h olduğu için piramit onun üçte biridir.'),
+        qNum('Yüksekliği 3 katına çıkarırsan hacim kaç katına çıkar?', function () { return 3; }, function () { return '3'; },
+          'V = a²h/3. Taban aynı, yalnızca h değişiyor.',
+          'Hacim yüksekliğe doğru orantılıdır; 3 katına çıkar.'),
+        qChoice('Kare piramidin açılımında kaç üçgen vardır?', ['3', '4', '5'], 1,
+          'Tabanın her kenarına bir yan yüz gelir. Karenin kaç kenarı var?',
+          'Taban karedir, 4 kenarı vardır. Her kenara bir üçgen gelir: 4 üçgen.')
+      ]
+    },
+    {
+      id: 'silindir', name: 'Silindir', unitCubes: false, euler: false, curved: true,
+      blurb: 'İki eş daire taban ve bir yanal yüzeyden oluşan dik silindirdir. Yanal yüzey açılınca dikdörtgen olur.',
+      counts: { f: 3, e: 2, v: 0 },
+      countNote: '3 yüz (2 daire taban + 1 yanal). Ayrıtlar 2 çemberdir; köşe yoktur.',
+      dims: [
+        { key: 'r', name: 'Yarıçap (r)', min: 1, max: 10, step: 0.1, value: 3 },
+        { key: 'h', name: 'Yükseklik (h)', min: 1, max: 10, step: 0.1, value: 5 }
+      ],
+      questions: [
+        qNum('Yarıçap 2 katına çıkıp yükseklik aynı kalırsa hacim kaç katına çıkar?', function () { return 4; }, function () { return '4'; },
+          'V = π × r² × h. r iki kat olunca r² kaç kat olur?',
+          'r² dört katına çıkar, yükseklik aynı kalır. Hacim 4 kat olur.'),
+        qChoice('Silindirin yanal yüzeyi açılınca hangi şekil oluşur?', ['Dikdörtgen', 'Üçgen', 'Daire dilimi'], 0,
+          'Çemberi bir yerinden kesip düzleştirirsen düz bir kenar elde edersin.',
+          'Bir kenarı taban çevresi (2πr), diğer kenarı yüksekliktir. Bu bir dikdörtgendir.'),
+        qDyn(function (d) { return 'π ≈ 3,14 alarak hacim yaklaşık kaç cm³?'; },
+          function (d) { return Math.PI * d.r * d.r * d.h; },
+          'Önce r² × h çarp, sonra 3,14 ile çarp.',
+          function (d) { return 'V = πr²h ≈ 3,14 × ' + fmt(d.r * d.r) + ' × ' + fmt(d.h) + ' = ' + fmt(3.14 * d.r * d.r * d.h) + ' cm³.'; })
+      ]
+    },
+    {
+      id: 'koni', name: 'Koni', unitCubes: false, euler: false, curved: true,
+      blurb: 'Bir daire taban, bir yanal yüzey ve bir tepe noktasından oluşan dik konidir. Hacmi, aynı tabanlı silindirin üçte biridir.',
+      counts: { f: 2, e: 1, v: 1 },
+      countNote: '2 yüz (1 daire taban + 1 yanal). 1 çember ayrıt ve 1 tepe (köşe) vardır.',
+      dims: [
+        { key: 'r', name: 'Yarıçap (r)', min: 1, max: 10, step: 0.1, value: 3 },
+        { key: 'h', name: 'Yükseklik (h)', min: 1, max: 10, step: 0.1, value: 4 }
+      ],
+      questions: [
+        qNum('Aynı taban yarıçapı ve yüksekliğe sahip silindirin hacminin kaç katıdır?', function () { return 1 / 3; }, function () { return '1/3'; },
+          'Koni hacminde 1/3 vardır. 1/3 yazabilirsin.',
+          'Koni hacmi, aynı tabanlı ve aynı yükseklikteki silindirin üçte biridir.'),
+        qChoice('Koninin yanal yüzeyi açılınca hangi şekil oluşur?', ['Daire dilimi', 'Dikdörtgen', 'Kare'], 0,
+          'Taban çemberi, ana doğru boyunca açılınca bir yayın parçası olur.',
+          'Yanal yüzey, yarıçapı ana doğru olan bir daire dilimidir. Yay uzunluğu taban çevresine eşittir.'),
+        qNum('Yükseklik sabit, yarıçap 2 katına çıkarsa hacim kaç katına çıkar?', function () { return 4; }, function () { return '4'; },
+          'V = πr²h/3. r² ye bak.',
+          'r² dört katına çıkar. Hacim 4 kat olur.')
+      ]
+    },
+    {
+      id: 'kure', name: 'Küre', unitCubes: false, euler: false, curved: true,
+      blurb: 'Merkezden her noktası eşit uzaklıktaki yuvarlak cisimdir. Düzleme bozulmadan tam açılamaz; dilimli açılım yaklaşıktır.',
+      counts: { f: 1, e: 0, v: 0 },
+      countNote: '1 eğri yüzey. Ayrıtı ve köşesi yoktur.',
+      dims: [{ key: 'r', name: 'Yarıçap (r)', min: 1, max: 10, step: 0.1, value: 3 }],
+      questions: [
+        qNum('Yarıçap 2 katına çıkarsa hacim kaç katına çıkar?', function () { return 8; }, function () { return '8'; },
+          'Hacim r³ ile orantılıdır. 2³ kaç eder?',
+          'V = 4/3 πr³. (2r)³ = 8r³ olduğu için hacim 8 katına çıkar.'),
+        qNum('Yarıçap 2 katına çıkarsa yüzey alanı kaç katına çıkar?', function () { return 4; }, function () { return '4'; },
+          'Yüzey alanı r² ile orantılıdır.',
+          'A = 4πr². (2r)² = 4r² olduğu için alan 4 katına çıkar.'),
+        qChoice('Küre düzleme bozulmadan tam açılabilir mi?', ['Evet', 'Hayır'], 1,
+          'Portakal kabuğu düz bir kâğıda yırtılmadan tam oturur mu?',
+          'Küre eğri bir yüzeydir. Buradaki dilimler yalnızca yaklaşık bir açılımdır.')
+      ]
+    }
+  ];
+
+  function hypText(x, y) {
+    var s = x * x + y * y;
+    var v = Math.sqrt(s);
+    var exact = Math.abs(v - Math.round(v)) < 1e-6;
+    return { v: v, exact: exact, s: s };
+  }
+  function piBlock(coeff, unitHtml) {
+    var c = Math.round(coeff * 100) / 100;
+    var approx = Math.round(3.14 * c * 100) / 100;
+    return [
+      fmt(c) + 'π ' + unitHtml,
+      'π ≈ 3,14 alınırsa ≈ 3,14 × ' + fmt(c) + ' = ' + fmt(approx) + ' ' + unitHtml
+    ];
+  }
+
+  var MATH = {
+    kup: function (d) {
+      var a = d.a, V = a * a * a, A = 6 * a * a;
+      return {
+        V: V, A: A, approx: false,
+        sumV: fmt(V) + ' ' + cm3(), sumA: fmt(A) + ' ' + cm2(),
+        stepsV: ['V = a³ = a × a × a', 'V = ' + fmt(a) + ' × ' + fmt(a) + ' × ' + fmt(a), 'V = ' + fmt(V) + ' ' + cm3()],
+        stepsA: ['A = 6 × a² = 6 × a × a', 'A = 6 × ' + fmt(a) + ' × ' + fmt(a), 'A = ' + fmt(A) + ' ' + cm2()]
+      };
+    },
+    prizma: function (d) {
+      var a = d.a, b = d.b, h = d.h;
+      var V = a * b * h;
+      var ab = a * b, ah = a * h, bh = b * h;
+      var inner = ab + ah + bh;
+      var A = 2 * inner;
+      return {
+        V: V, A: A, approx: false,
+        sumV: fmt(V) + ' ' + cm3(), sumA: fmt(A) + ' ' + cm2(),
+        stepsV: ['V = a × b × h', 'V = ' + fmt(a) + ' × ' + fmt(b) + ' × ' + fmt(h), 'V = ' + fmt(V) + ' ' + cm3()],
+        stepsA: [
+          'A = 2(ab + ah + bh)',
+          'A = 2(' + fmt(a) + '×' + fmt(b) + ' + ' + fmt(a) + '×' + fmt(h) + ' + ' + fmt(b) + '×' + fmt(h) + ')',
+          'A = 2(' + fmt(ab) + ' + ' + fmt(ah) + ' + ' + fmt(bh) + ') = 2 × ' + fmt(inner),
+          'A = ' + fmt(A) + ' ' + cm2()
+        ]
+      };
+    },
+    ucgen: function (d) {
+      var a = d.a, b = d.b, h = d.h;
+      var ht = hypText(a, b);
+      var T = a * b / 2;
+      var V = T * h;
+      var lateral = (a + b + ht.v) * h;
+      var A = 2 * T + lateral;
+      var cLine = 'c = √(a² + b²) = √(' + fmt(a * a) + ' + ' + fmt(b * b) + ') = √' + fmt(ht.s) + (ht.exact ? ' = ' : ' ≈ ') + fmt(ht.v) + ' cm';
+      return {
+        V: V, A: A, approx: !ht.exact,
+        sumV: fmt(V) + ' ' + cm3(), sumA: (ht.exact ? '' : '≈ ') + fmt(A) + ' ' + cm2(),
+        stepsV: [cLine, 'Taban alanı = a×b/2 = ' + fmt(a) + '×' + fmt(b) + '/2 = ' + fmt(T) + ' ' + cm2(), 'V = taban alanı × h = ' + fmt(T) + ' × ' + fmt(h) + ' = ' + fmt(V) + ' ' + cm3()],
+        stepsA: [
+          'Yanal alan = (a + b + c) × h = (' + fmt(a) + ' + ' + fmt(b) + ' + ' + fmt(ht.v) + ') × ' + fmt(h) + ' = ' + fmt(lateral) + ' ' + cm2(),
+          'Toplam alan = 2 × taban + yanal = ' + fmt(2 * T) + ' + ' + fmt(lateral) + (ht.exact ? ' = ' : ' ≈ ') + fmt(A) + ' ' + cm2()
+        ]
+      };
+    },
+    piramit: function (d) {
+      var a = d.a, h = d.h;
+      var ht = hypText(h, a / 2);
+      var V = a * a * h / 3;
+      var lateral = 2 * a * ht.v;
+      var base = a * a;
+      var A = base + lateral;
+      var mLine = 'Yan yüz yüksekliği m = √(h² + (a/2)²) = √(' + fmt(h * h) + ' + ' + fmt((a / 2) * (a / 2)) + ') = √' + fmt(ht.s) + (ht.exact ? ' = ' : ' ≈ ') + fmt(ht.v) + ' cm';
+      return {
+        V: V, A: A, approx: !ht.exact,
+        sumV: fmt(V) + ' ' + cm3(), sumA: (ht.exact ? '' : '≈ ') + fmt(A) + ' ' + cm2(),
+        stepsV: ['V = a² × h / 3', 'V = ' + fmt(a * a) + ' × ' + fmt(h) + ' / 3', 'V = ' + fmt(a * a * h) + ' / 3 = ' + fmt(V) + ' ' + cm3()],
+        stepsA: [mLine, 'Yanal alan = 2 × a × m = 2 × ' + fmt(a) + ' × ' + fmt(ht.v) + (ht.exact ? ' = ' : ' ≈ ') + fmt(lateral) + ' ' + cm2(), 'Toplam alan = a² + yanal = ' + fmt(base) + ' + ' + fmt(lateral) + (ht.exact ? ' = ' : ' ≈ ') + fmt(A) + ' ' + cm2()]
+      };
+    },
+    silindir: function (d) {
+      var r = d.r, h = d.h;
+      var V = Math.PI * r * r * h;
+      var A = 2 * Math.PI * r * (r + h);
+      var vb = piBlock(r * r * h, cm3());
+      var ab = piBlock(2 * r * (r + h), cm2());
+      return {
+        V: V, A: A, approx: true,
+        sumV: '≈ ' + fmt(3.14 * r * r * h) + ' ' + cm3(), sumA: '≈ ' + fmt(3.14 * 2 * r * (r + h)) + ' ' + cm2(),
+        stepsV: ['V = π × r² × h', 'V = π × ' + fmt(r) + '² × ' + fmt(h) + ' = π × ' + fmt(r * r) + ' × ' + fmt(h), 'V = ' + vb[0], vb[1]],
+        stepsA: ['A = 2πr(r + h)', 'A = 2π × ' + fmt(r) + ' × (' + fmt(r) + ' + ' + fmt(h) + ') = 2π × ' + fmt(r) + ' × ' + fmt(r + h), 'A = ' + ab[0], ab[1]]
+      };
+    },
+    koni: function (d) {
+      var r = d.r, h = d.h;
+      var ht = hypText(r, h);
+      var V = Math.PI * r * r * h / 3;
+      var A = Math.PI * r * ht.v + Math.PI * r * r;
+      var lLine = 'Ana doğru l = √(r² + h²) = √(' + fmt(r * r) + ' + ' + fmt(h * h) + ') = √' + fmt(ht.s) + (ht.exact ? ' = ' : ' ≈ ') + fmt(ht.v) + ' cm';
+      var coeffV = r * r * h / 3;
+      var coeffA = r * ht.v + r * r;
+      var vb = piBlock(coeffV, cm3());
+      var ab = piBlock(coeffA, cm2());
+      return {
+        V: V, A: A, approx: true,
+        sumV: '≈ ' + fmt(3.14 * coeffV) + ' ' + cm3(), sumA: '≈ ' + fmt(3.14 * coeffA) + ' ' + cm2(),
+        stepsV: [lLine, 'V = π × r² × h / 3', 'V = π × ' + fmt(r * r) + ' × ' + fmt(h) + ' / 3 = ' + fmt(coeffV) + 'π ' + cm3(), vb[1]],
+        stepsA: ['A = πrl + πr² = πr(l + r)', 'A = π × ' + fmt(r) + ' × (' + fmt(ht.v) + ' + ' + fmt(r) + ')', 'A = ' + ab[0], ab[1]]
+      };
+    },
+    kure: function (d) {
+      var r = d.r;
+      var V = 4 / 3 * Math.PI * r * r * r;
+      var A = 4 * Math.PI * r * r;
+      var vb = piBlock(4 / 3 * r * r * r, cm3());
+      var ab = piBlock(4 * r * r, cm2());
+      return {
+        V: V, A: A, approx: true,
+        sumV: '≈ ' + fmt(3.14 * 4 / 3 * r * r * r) + ' ' + cm3(),
+        sumA: '≈ ' + fmt(3.14 * 4 * r * r) + ' ' + cm2(),
+        stepsV: ['V = 4/3 × π × r³', 'V = 4/3 × π × ' + fmt(r * r * r), 'V = ' + vb[0], vb[1]],
+        stepsA: ['A = 4 × π × r²', 'A = 4 × π × ' + fmt(r * r), 'A = ' + ab[0], ab[1]]
+      };
+    }
+  };
+
+  /**
+   * Kesit, cismin model uzayında tanımlanır.
+   * Küp, dikdörtgenler prizması, piramit: taban y=0, tepe y=h; grup (0,-h/2,0) kayar.
+   * Üçgen prizma: dik açı orijinde, x 0..a, z 0..b, y 0..h; grup (-a/2,-h/2,-b/2) kayar.
+   * Silindir ve koni merkezlidir (konide tepe y=h/2, taban y=-h/2). Küre merkezlidir.
+   * Düzlem normali, üç.js r128'de tutulan (pozitif) tarafa bakar.
+   */
+  function sectionAt(id, dims, mode, u) {
+    if (mode === 'none') return { valid: false };
+    var mid = 0.08 + 0.84 * u;
+    function P(x, y, z) { return { x: x, y: y, z: z }; }
+    function quadName(p, q) {
+      var m = Math.max(p, q);
+      return m > 0 && Math.abs(p - q) / m < 0.02 ? 'kare' : 'dikdörtgen';
+    }
+    if (id === 'kup' || id === 'prizma') {
+      var a = dims.a, b = id === 'kup' ? a : dims.b, h = id === 'kup' ? a : dims.h;
+      if (mode === 'yatay') {
+        var y = h * mid;
+        return {
+          valid: true, name: quadName(a, b), area: a * b,
+          point: P(0, y, 0), normal: P(0, -1, 0),
+          poly: [P(-a / 2, y, -b / 2), P(a / 2, y, -b / 2), P(a / 2, y, b / 2), P(-a / 2, y, b / 2)],
+          lines: [
+            'Yatay kesit: ' + quadName(a, b),
+            'Kenarlar ' + fmt(a) + ' cm ve ' + fmt(b) + ' cm. Alan = ' + fmt(a) + ' × ' + fmt(b) + ' = ' + fmt(a * b) + ' ' + cm2(),
+            'Dik prizmada yatay kesit tabanla aynıdır ve her yükseklikte değişmez.'
+          ],
+          note: 'Dik prizmada yatay kesit tabanla aynıdır.'
+        };
+      }
+      var x = -a / 2 + a * mid;
+      return {
+        valid: true, name: quadName(b, h), area: b * h,
+        point: P(x, h / 2, 0), normal: P(-1, 0, 0),
+        poly: [P(x, 0, -b / 2), P(x, h, -b / 2), P(x, h, b / 2), P(x, 0, b / 2)],
+        lines: [
+          'Dikey kesit: ' + quadName(b, h),
+          'Kenarlar ' + fmt(b) + ' cm ve ' + fmt(h) + ' cm. Alan = ' + fmt(b * h) + ' ' + cm2(),
+          'Yüzeye dik kesit, her konumda aynı dikdörtgendir.'
+        ],
+        note: 'Dikey kesit her yerde aynıdır.'
+      };
+    }
+    if (id === 'ucgen') {
+      var ta = dims.a, tb = dims.b, th = dims.h;
+      if (mode === 'yatay') {
+        var yy = th * mid;
+        return {
+          valid: true, name: 'dik üçgen', area: ta * tb / 2,
+          point: P(ta / 2, yy, tb / 2), normal: P(0, -1, 0),
+          poly: [P(0, yy, 0), P(ta, yy, 0), P(0, yy, tb)],
+          lines: [
+            'Yatay kesit: dik üçgen',
+            'Alan = a×b/2 = ' + fmt(ta) + '×' + fmt(tb) + '/2 = ' + fmt(ta * tb / 2) + ' ' + cm2(),
+            'Kesit, tabanla aynı üçgendir ve yükseklik boyunca değişmez.'
+          ],
+          note: 'Yatay kesit taban üçgenidir.'
+        };
+      }
+      var xx = ta * mid;
+      var zMax = tb * (1 - xx / ta);
+      return {
+        valid: true, name: 'dikdörtgen', area: zMax * th,
+        point: P(xx, th / 2, zMax / 2), normal: P(-1, 0, 0),
+        poly: [P(xx, 0, 0), P(xx, th, 0), P(xx, th, zMax), P(xx, 0, zMax)],
+        lines: [
+          'Dikey kesit: dikdörtgen',
+          'Genişlik = b×(1 − x/a) = ' + fmt(zMax) + ' cm, yükseklik = ' + fmt(th) + ' cm',
+          'Alan = ' + fmt(zMax) + ' × ' + fmt(th) + ' = ' + fmt(zMax * th) + ' ' + cm2()
+        ],
+        note: 'Düzlem a kenarına dik. Hipotenüse yaklaştıkça kesit incelir.'
+      };
+    }
+    if (id === 'piramit') {
+      var pa = dims.a, ph = dims.h;
+      if (mode === 'yatay') {
+        var py = ph * mid;
+        var side = pa * (1 - py / ph);
+        return {
+          valid: true, name: 'kare', area: side * side,
+          point: P(0, py, 0), normal: P(0, -1, 0),
+          poly: [P(-side / 2, py, -side / 2), P(side / 2, py, -side / 2), P(side / 2, py, side / 2), P(-side / 2, py, side / 2)],
+          lines: [
+            'Yatay kesit: kare',
+            'Kenar = a × (tepeye kalan oran) = ' + fmt(side) + ' cm',
+            'Alan = ' + fmt(side) + '² = ' + fmt(side * side) + ' ' + cm2(),
+            'Tepeye yaklaştıkça kare küçülür.'
+          ],
+          note: 'Yatay kesit karedir; tepeye doğru küçülür.'
+        };
+      }
+      var alpha = (u - 0.5) * Math.PI;
+      var dx = Math.sin(alpha), dz = Math.cos(alpha);
+      var tMax = Infinity;
+      if (Math.abs(dx) > 1e-8) tMax = Math.min(tMax, (pa / 2) / Math.abs(dx));
+      if (Math.abs(dz) > 1e-8) tMax = Math.min(tMax, (pa / 2) / Math.abs(dz));
+      var baseLen = 2 * tMax;
+      var area = baseLen * ph / 2;
+      return {
+        valid: true, name: 'ikizkenar üçgen', area: area,
+        point: P(0, ph / 2, 0), normal: P(-dz, 0, dx),
+        poly: [P(-dx * tMax, 0, -dz * tMax), P(dx * tMax, 0, dz * tMax), P(0, ph, 0)],
+        lines: [
+          'Tepeden inen dikey kesit: ikizkenar üçgen',
+          'Taban uzunluğu = ' + fmt(baseLen) + ' cm, yükseklik = ' + fmt(ph) + ' cm',
+          'Alan = taban × h / 2 = ' + fmt(area) + ' ' + cm2(),
+          'Taban, a ile a√2 arasında değişir. Sürgü düzlemi döndürür.'
+        ],
+        note: 'Düzlem tepeden geçer. Sürgü düzlemi döndürür.'
+      };
+    }
+    if (id === 'silindir') {
+      var r = dims.r, h = dims.h;
+      if (mode === 'yatay') {
+        var yC = -h / 2 + h * mid;
+        return {
+          valid: true, name: 'daire', area: Math.PI * r * r, disc: { c: P(0, yC, 0), n: P(0, -1, 0), r: r },
+          point: P(0, yC, 0), normal: P(0, -1, 0),
+          lines: [
+            'Yatay kesit: daire',
+            'Yarıçap her yükseklikte r = ' + fmt(r) + ' cm',
+            'Alan = πr² = ' + fmt(r * r) + 'π ' + cm2() + ' ≈ ' + fmt(3.14 * r * r) + ' ' + cm2()
+          ],
+          note: 'Dik silindirin yatay kesiti her yerde aynı dairedir.'
+        };
+      }
+      var d = -0.86 * r + u * 1.72 * r;
+      var w = Math.sqrt(Math.max(0, r * r - d * d));
+      var width = 2 * w;
+      return {
+        valid: true, name: 'dikdörtgen', area: width * h,
+        point: P(d, 0, 0), normal: P(-1, 0, 0),
+        poly: [P(d, -h / 2, -w), P(d, h / 2, -w), P(d, h / 2, w), P(d, -h / 2, w)],
+        lines: [
+          'Dikey kesit: dikdörtgen',
+          'Genişlik = 2√(r² − d²) = ' + fmt(width) + ' cm, yükseklik = ' + fmt(h) + ' cm',
+          'Alan = ' + fmt(width * h) + ' ' + cm2(),
+          Math.abs(d) < r * 0.04 ? 'Bu, eksen kesitidir: genişlik çapa eşittir (2r).' : 'Eksenden uzaklaştıkça dikdörtgen daralır.'
+        ],
+        note: 'Dikey kesit dikdörtgendir. Ortada genişlik 2r olur.'
+      };
+    }
+    if (id === 'koni') {
+      var cr = dims.r, ch = dims.h;
+      if (mode === 'yatay') {
+        var cy = -ch / 2 + ch * mid;
+        var rad = cr * (ch / 2 - cy) / ch;
+        return {
+          valid: true, name: 'daire', area: Math.PI * rad * rad, disc: { c: P(0, cy, 0), n: P(0, -1, 0), r: rad },
+          point: P(0, cy, 0), normal: P(0, -1, 0),
+          lines: [
+            'Yatay kesit: daire',
+            'Yarıçap tepeye yaklaştıkça küçülür: r kesit = ' + fmt(rad) + ' cm',
+            'Alan ≈ ' + fmt(3.14 * rad * rad) + ' ' + cm2()
+          ],
+          note: 'Yatay kesit dairedir; tepeye doğru küçülür.'
+        };
+      }
+      var calpha = (u - 0.5) * Math.PI;
+      var cdx = Math.sin(calpha), cdz = Math.cos(calpha);
+      return {
+        valid: true, name: 'ikizkenar üçgen', area: cr * ch,
+        point: P(0, 0, 0), normal: P(-cdz, 0, cdx),
+        poly: [P(-cr * cdx, -ch / 2, -cr * cdz), P(cr * cdx, -ch / 2, cr * cdz), P(0, ch / 2, 0)],
+        lines: [
+          'Eksen kesiti: ikizkenar üçgen',
+          'Taban = 2r = ' + fmt(2 * cr) + ' cm, yükseklik = ' + fmt(ch) + ' cm',
+          'Alan = 2r × h / 2 = r × h = ' + fmt(cr * ch) + ' ' + cm2(),
+          'Tepe noktasından geçen her dikey kesit aynı üçgendir. Sürgü düzlemi döndürür.'
+        ],
+        note: 'Eksen kesiti her yönde aynı ikizkenar üçgendir.'
+      };
+    }
+    var sr = dims.r;
+    if (mode === 'yatay') {
+      var sy = -0.86 * sr + u * 1.72 * sr;
+      var srad = Math.sqrt(Math.max(0, sr * sr - sy * sy));
+      return {
+        valid: true, name: 'daire', area: Math.PI * srad * srad, disc: { c: P(0, sy, 0), n: P(0, -1, 0), r: srad },
+        point: P(0, sy, 0), normal: P(0, -1, 0),
+        lines: [
+          'Kesit: daire',
+          'Yarıçap = √(r² − d²) = ' + fmt(srad) + ' cm',
+          'Alan ≈ ' + fmt(3.14 * srad * srad) + ' ' + cm2(),
+          'Kürenin her düzlem kesiti dairedir. Merkezde yarıçap r olur.'
+        ],
+        note: 'Kürenin her kesiti dairedir.'
+      };
+    }
+    var sx = -0.86 * sr + u * 1.72 * sr;
+    var srad2 = Math.sqrt(Math.max(0, sr * sr - sx * sx));
+    return {
+      valid: true, name: 'daire', area: Math.PI * srad2 * srad2, disc: { c: P(sx, 0, 0), n: P(-1, 0, 0), r: srad2 },
+      point: P(sx, 0, 0), normal: P(-1, 0, 0),
+      lines: [
+        'Kesit: daire',
+        'Yarıçap = √(r² − d²) = ' + fmt(srad2) + ' cm',
+        'Alan ≈ ' + fmt(3.14 * srad2 * srad2) + ' ' + cm2(),
+        'Dikey kesit de dairedir. Merkezden uzaklaştıkça küçülür.'
+      ],
+      note: 'Dikey kesit de dairedir.'
+    };
+  }
+
+  function showError(msg) {
+    var app = $('app');
+    if (app) app.hidden = true;
+    var box = $('error');
+    if (box) box.hidden = false;
+    var t = $('error-text');
+    if (t) t.textContent = msg;
+  }
+  function hasWebGL() {
+    try {
+      var c = document.createElement('canvas');
+      return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl')));
+    } catch (e) { return false; }
+  }
+
+  function makePattern(draw) {
+    var c = document.createElement('canvas');
+    c.width = c.height = 128;
+    draw(c.getContext('2d'));
+    var tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    if (sharedTextures) sharedTextures.add(tex);
+    return tex;
+  }
+  function initPatterns() {
+    PAT.taban = makePattern(function (g) {
+      g.fillStyle = '#2F6FE0'; g.fillRect(0, 0, 128, 128);
+      g.fillStyle = 'rgba(255,255,255,.95)';
+      for (var y = 20; y < 128; y += 44) for (var x = 20; x < 128; x += 44) { g.beginPath(); g.arc(x, y, 8, 0, 6.2832); g.fill(); }
+    });
+    PAT.ust = makePattern(function (g) {
+      g.fillStyle = '#14998A'; g.fillRect(0, 0, 128, 128);
+      g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 8;
+      for (var y2 = 16; y2 < 128; y2 += 28) { g.beginPath(); g.moveTo(0, y2); g.lineTo(128, y2); g.stroke(); }
+    });
+    PAT.yan = makePattern(function (g) {
+      g.fillStyle = '#E07A1F'; g.fillRect(0, 0, 128, 128);
+      g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 8;
+      for (var i = -128; i < 256; i += 28) { g.beginPath(); g.moveTo(i, 128); g.lineTo(i + 128, 0); g.stroke(); }
+    });
+    PAT.kure = makePattern(function (g) {
+      g.fillStyle = '#2C8FB4'; g.fillRect(0, 0, 128, 128);
+      g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 6;
+      g.beginPath(); g.arc(64, 64, 42, 0, 6.2832); g.stroke();
+      g.beginPath(); g.ellipse(64, 64, 42, 16, 0, 0, 6.2832); g.stroke();
+    });
+    PAT.cube = makePattern(function (g) {
+      g.fillStyle = '#C5E2FF'; g.fillRect(0, 0, 128, 128);
+      g.strokeStyle = '#1B3A66'; g.lineWidth = 12; g.strokeRect(7, 7, 114, 114);
+    });
+  }
+  function patternFor(role) {
+    if (role === 'ust') return PAT.ust;
+    if (role === 'yan' || role === 'yanal') return PAT.yan;
+    if (role === 'kure') return PAT.kure;
+    return PAT.taban;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function makeSprite(text, height) {
+    var canvas = document.createElement('canvas');
+    canvas.width = 512; canvas.height = 128;
+    var ctx = canvas.getContext('2d');
+    roundRect(ctx, 8, 18, 496, 92, 28);
+    ctx.fillStyle = 'rgba(18,26,40,.92)';
+    ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.88)'; ctx.stroke();
+    var size = 52;
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '700 ' + size + 'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+    while (ctx.measureText(text).width > 460 && size > 26) {
+      size -= 2;
+      ctx.font = '700 ' + size + 'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+    }
+    ctx.fillText(text, 256, 64);
+    var tex = new THREE.CanvasTexture(canvas);
+    var mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
+    var s = new THREE.Sprite(mat);
+    var w = height * Math.min(6.4, 1.35 + text.length * 0.34);
+    s.scale.set(w, height, 1);
+    s.renderOrder = 12;
+    return s;
+  }
+
+  function shadeColor(hex, amount) {
+    var c = new THREE.Color(hex);
+    if (amount < 0) c.multiplyScalar(1 + amount);
+    else c.lerp(new THREE.Color(0xffffff), Math.min(0.45, amount));
+    return c.getHex();
+  }
+  function faceMaterial(hex) {
+    return new THREE.MeshPhongMaterial({
+      color: hex, side: THREE.DoubleSide, shininess: 16, specular: new THREE.Color(0x222222),
+      polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
+    });
+  }
+  function themeLineMat() {
+    var m = new THREE.LineBasicMaterial({ color: theme === 'dark' ? 0xF4F7FB : 0x1B2433 });
+    m.userData.themeLine = true;
+    return m;
+  }
+  function setUvSpan(geo, uSpan, vSpan) {
+    var uv = geo.attributes.uv;
+    if (!uv) return;
+    for (var i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * uSpan, uv.getY(i) * vSpan);
+    uv.needsUpdate = true;
+  }
+  function flapGeo(width, depth) {
+    var g = new THREE.PlaneGeometry(width, depth);
+    g.rotateX(Math.PI / 2);
+    g.translate(0, 0, depth / 2);
+    setUvSpan(g, Math.max(1, width / 3), Math.max(1, depth / 3));
+    return g;
+  }
+  function centeredPlane(w, d) {
+    var g = new THREE.PlaneGeometry(w, d);
+    g.rotateX(Math.PI / 2);
+    setUvSpan(g, Math.max(1, w / 3), Math.max(1, d / 3));
+    return g;
+  }
+  function makeHinge(parent, x, y, z, orientY) {
+    var orient = new THREE.Group();
+    orient.position.set(x, y, z);
+    orient.rotation.y = orientY;
+    parent.add(orient);
+    var fold = new THREE.Group();
+    orient.add(fold);
+    return fold;
+  }
+  function addTube(parent, p, q, radius, mat) {
+    var dir = new THREE.Vector3().subVectors(q, p);
+    var len = dir.length();
+    if (len < 1e-4) return;
+    var mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 7), mat);
+    mesh.position.copy(p).add(q).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    parent.add(mesh);
+  }
+  function addDimLine(parent, p0, p1, kind, ctx) {
+    var g = new THREE.Group();
+    g.userData.kind = kind;
+    g.userData.ignoreBounds = false;
+    var R = ctx.look.dimR;
+    addTube(g, p0, p1, R * 2.15, ctx.haloMat);
+    addTube(g, p0, p1, R, ctx.coreMat);
+    var axis = new THREE.Vector3().subVectors(p1, p0);
+    var len = axis.length() || 1;
+    axis.multiplyScalar(1 / len);
+    var helper = Math.abs(axis.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+    var side = new THREE.Vector3().crossVectors(axis, helper).normalize();
+    var tick = Math.max(0.18, ctx.look.S * 0.08);
+    [p0, p1].forEach(function (p) {
+      var a = p.clone().addScaledVector(side, -tick / 2);
+      var b = p.clone().addScaledVector(side, tick / 2);
+      addTube(g, a, b, R * 0.9, ctx.coreMat);
+    });
+    parent.add(g);
+    return g;
+  }
+  function addLabel(parent, text, pos, kind, ctx) {
+    var s = makeSprite(text, ctx.look.labH);
+    s.position.set(pos.x, pos.y, pos.z);
+    s.userData.kind = kind;
+    parent.add(s);
+    return s;
+  }
+
+  function addFace(ctx, parent, geometry, hex, opt) {
+    var mat = faceMaterial(hex);
+    var mesh = new THREE.Mesh(geometry, mat);
+    mesh.userData.kind = 'face';
+    mesh.userData.role = opt.role;
+    mesh.userData.slot = opt.slot;
+    mesh.userData.family = opt.family || 'poly';
+    mesh.userData.baseColor = hex;
+    mesh.userData.faceColor = FACE_PALETTE[ctx.faceIndex % FACE_PALETTE.length];
+    ctx.faceIndex += 1;
+    parent.add(mesh);
+    if (opt.boundary !== false && opt.family !== 'curved') {
+      var eg = new THREE.EdgesGeometry(geometry);
+      var line = new THREE.LineSegments(eg, ctx.lineMat);
+      line.userData.kind = 'face-edge';
+      line.renderOrder = 3;
+      mesh.add(line);
+    }
+    if (opt.tubes !== false && (opt.family || 'poly') === 'poly') {
+      var eg2 = new THREE.EdgesGeometry(geometry);
+      var arr = eg2.attributes.position;
+      var tg = new THREE.Group();
+      tg.userData.kind = 'face-tube';
+      for (var i = 0; i < arr.count; i += 2) {
+        addTube(tg,
+          new THREE.Vector3(arr.getX(i), arr.getY(i), arr.getZ(i)),
+          new THREE.Vector3(arr.getX(i + 1), arr.getY(i + 1), arr.getZ(i + 1)),
+          ctx.look.edgeR, ctx.edgeMat);
+      }
+      eg2.dispose();
+      mesh.add(tg);
+    }
+    if (opt.corners !== false && (opt.family || 'poly') === 'poly') {
+      var pos = geometry.attributes.position;
+      var vg = new THREE.Group();
+      vg.userData.kind = 'face-vert';
+      var seen = [];
+      for (var k = 0; k < pos.count; k++) {
+        var p = new THREE.Vector3(pos.getX(k), pos.getY(k), pos.getZ(k));
+        if (seen.some(function (s) { return s.distanceTo(p) < 1e-4; })) continue;
+        seen.push(p);
+        var node = new THREE.Group();
+        node.position.copy(p);
+        node.add(new THREE.Mesh(ctx.vertHaloGeo, ctx.vertHaloMat));
+        node.add(new THREE.Mesh(ctx.vertGeo, ctx.vertMat));
+        vg.add(node);
+      }
+      mesh.add(vg);
+    }
+    if (opt.label) {
+      geometry.computeBoundingBox();
+      var c = geometry.boundingBox.getCenter(new THREE.Vector3());
+      var lab = makeSprite(opt.label, ctx.look.labH * 0.92);
+      lab.position.copy(c);
+      lab.userData.kind = 'part-label';
+      mesh.add(lab);
+      var num = makeSprite(String(ctx.faceIndex), ctx.look.labH * 0.72);
+      num.position.copy(c);
+      num.userData.kind = 'face-num';
+      mesh.add(num);
+    }
+    return mesh;
+  }
+
+  function addSolidFrame(ctx, parent, points, pairs) {
+    var linePos = [];
+    var lg = new THREE.Group();
+    lg.userData.kind = 'solid-edge';
+    pairs.forEach(function (pr) {
+      var a = points[pr[0]], b = points[pr[1]];
+      linePos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+    });
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(linePos, 3));
+    var line = new THREE.LineSegments(geo, ctx.lineMat);
+    line.renderOrder = 3;
+    lg.add(line);
+    parent.add(lg);
+    var tg = new THREE.Group();
+    tg.userData.kind = 'solid-tube';
+    pairs.forEach(function (pr) {
+      addTube(tg, points[pr[0]], points[pr[1]], ctx.look.edgeR, ctx.edgeMat);
+    });
+    parent.add(tg);
+    var vg = new THREE.Group();
+    vg.userData.kind = 'solid-vert';
+    points.forEach(function (p) {
+      var node = new THREE.Group();
+      node.position.copy(p);
+      node.add(new THREE.Mesh(ctx.vertHaloGeo, ctx.vertHaloMat));
+      node.add(new THREE.Mesh(ctx.vertGeo, ctx.vertMat));
+      vg.add(node);
+    });
+    parent.add(vg);
+  }
+
+  function begin(shape, dims) {
+    var look = lookOf(dims);
+    var ctx = {
+      shape: shape, dims: dims, look: look,
+      root: new THREE.Group(),
+      faceIndex: 0,
+      warnings: [],
+      hinges: [],
+      lineMat: themeLineMat(),
+      edgeMat: new THREE.MeshPhongMaterial({ color: 0xFF9F1C, emissive: 0x5A3200, emissiveIntensity: 0.35, shininess: 8 }),
+      haloMat: new THREE.MeshBasicMaterial({ color: 0xFFF6D8 }),
+      coreMat: new THREE.MeshBasicMaterial({ color: 0x1B2433 }),
+      vertGeo: new THREE.SphereGeometry(look.vertR, 14, 10),
+      vertHaloGeo: new THREE.SphereGeometry(look.vertR * 1.38, 12, 8),
+      vertMat: new THREE.MeshPhongMaterial({ color: 0xFFE14A, emissive: 0x8A6400, emissiveIntensity: 0.25 }),
+      vertHaloMat: new THREE.MeshBasicMaterial({ color: 0x1B2433 })
+    };
+    return ctx;
+  }
+  function finish(ctx, model, setUnfold, cubes) {
+    ctx.root.add(model);
+    return {
+      root: ctx.root,
+      warnings: ctx.warnings,
+      setUnfold: setUnfold,
+      cubes: cubes || null,
+      clipPlane: new THREE.Plane(),
+      clipOn: false,
+      sectionInfo: null,
+      sectionGroup: null
+    };
+  }
+
+  function buildBox(shape, dims) {
+    var ctx = begin(shape, dims);
+    var a = dims.a;
+    var b = shape.id === 'kup' ? a : dims.b;
+    var h = shape.id === 'kup' ? a : dims.h;
+    var base = SHAPE_COLOR[shape.id];
+    var model = new THREE.Group();
+    model.position.y = -h / 2;
+    var la = shape.id === 'kup' ? 'a' : 'a';
+    var lb = shape.id === 'kup' ? 'a' : 'b';
+    var lh = shape.id === 'kup' ? 'a' : 'h';
+    addFace(ctx, model, centeredPlane(a, b), shadeColor(base, -0.22), { role: 'taban', slot: 'bottom', label: 'Alt taban' });
+    var front = makeHinge(model, 0, 0, b / 2, 0);
+    addFace(ctx, front, flapGeo(a, h), shadeColor(base, 0), { role: 'yan', slot: 'front', label: 'Yan yüz' });
+    var top = makeHinge(front, 0, 0, h, 0);
+    addFace(ctx, top, flapGeo(a, b), shadeColor(base, 0.2), { role: 'ust', slot: 'top', label: 'Üst taban' });
+    var back = makeHinge(model, 0, 0, -b / 2, Math.PI);
+    addFace(ctx, back, flapGeo(a, h), shadeColor(base, -0.12), { role: 'yan', slot: 'back', label: 'Yan yüz' });
+    var right = makeHinge(model, a / 2, 0, 0, Math.PI / 2);
+    addFace(ctx, right, flapGeo(b, h), shadeColor(base, 0.06), { role: 'yan', slot: 'right', label: 'Yan yüz' });
+    var left = makeHinge(model, -a / 2, 0, 0, -Math.PI / 2);
+    addFace(ctx, left, flapGeo(b, h), shadeColor(base, -0.06), { role: 'yan', slot: 'left', label: 'Yan yüz' });
+    var folds = [front, back, right, left, top];
+    var x0 = -a / 2, x1 = a / 2, y0 = 0, y1 = h, z0 = -b / 2, z1 = b / 2;
+    var pts = [
+      new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y0, z0), new THREE.Vector3(x1, y0, z1), new THREE.Vector3(x0, y0, z1),
+      new THREE.Vector3(x0, y1, z0), new THREE.Vector3(x1, y1, z0), new THREE.Vector3(x1, y1, z1), new THREE.Vector3(x0, y1, z1)
+    ];
+    addSolidFrame(ctx, model, pts, [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]);
+    var pad = ctx.look.pad;
+    addDimLine(model, new THREE.Vector3(x0, 0, z1 + pad * 0.55), new THREE.Vector3(x1, 0, z1 + pad * 0.55), 'dim', ctx);
+    addLabel(model, la + ' = ' + fmt(a) + ' cm', { x: 0, y: pad * 0.15, z: z1 + pad }, 'dim', ctx);
+    addDimLine(model, new THREE.Vector3(x1 + pad * 0.55, 0, z0), new THREE.Vector3(x1 + pad * 0.55, 0, z1), 'dim', ctx);
+    addLabel(model, lb + ' = ' + fmt(b) + ' cm', { x: x1 + pad, y: pad * 0.15, z: 0 }, 'dim', ctx);
+    addDimLine(model, new THREE.Vector3(x1 + pad * 0.85, 0, z1 + pad * 0.2), new THREE.Vector3(x1 + pad * 0.85, h, z1 + pad * 0.2), 'dim-h', ctx);
+    addLabel(model, lh + ' = ' + fmt(h) + ' cm', { x: x1 + pad * 1.35, y: h / 2, z: z1 + pad * 0.2 }, 'dim-h', ctx);
+    var cubes = buildUnitGrid(model, boxCells(a, b, h), boxNote(a, b, h), ctx);
+    return finish(ctx, model, function (t) {
+      folds.forEach(function (f) { f.rotation.x = -Math.PI / 2 * (1 - t); });
+    }, cubes);
+  }
+
+  function boxCells(a, b, h) {
+    var na = wholeCm(a), nb = wholeCm(b), nh = wholeCm(h);
+    var pos = [];
+    for (var j = 0; j < nh; j++) for (var i = 0; i < na; i++) for (var k = 0; k < nb; k++) {
+      pos.push(new THREE.Vector3(-a / 2 + i + 0.5, j + 0.5, -b / 2 + k + 0.5));
+    }
+    return pos;
+  }
+  function boxNote(a, b, h) {
+    var n = wholeCm(a) * wholeCm(b) * wholeCm(h);
+    var vol = a * b * h;
+    if (!n) return 'Bu ölçülerde içine tam birim küp sığmıyor.';
+    if (isIntCm(a) && isIntCm(b) && isIntCm(h)) return n + ' birim küp. Hacim de ' + fmt(vol) + ' cm³; sayı hacme eşittir. Arada küçük boşluk, küpleri ayırt etmek içindir.';
+    return 'Tam sığan birim küp: ' + n + '. Hacim ' + fmt(vol) + ' cm³. Kenarlar tam santimetre olmadığı için küpler yalnızca tam kısmı doldurur.';
+  }
+
+  function buildTri(shape, dims) {
+    var ctx = begin(shape, dims);
+    var a = dims.a, b = dims.b, h = dims.h;
+    var base = SHAPE_COLOR.ucgen;
+    var model = new THREE.Group();
+    model.position.set(-a / 2, -h / 2, -b / 2);
+    var bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, a, 0, 0, 0, 0, b], 3));
+    bg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, a / 3, 0, 0, b / 3], 2));
+    bg.computeVertexNormals();
+    addFace(ctx, model, bg, shadeColor(base, -0.18), { role: 'taban', slot: 'bottom', label: 'Taban' });
+    var C = new THREE.Vector3(0, 0, 0), A = new THREE.Vector3(a, 0, 0), B = new THREE.Vector3(0, 0, b);
+    var interior = new THREE.Vector3(a / 3, 0, b / 3);
+    var edges = [[C, A, 'Yan yüz (a)'], [C, B, 'Yan yüz (b)'], [A, B, 'Yan yüz (c)']];
+    var shades = [0, -0.08, 0.08];
+    var sideFolds = edges.map(function (e, idx) {
+      var p = e[0], q = e[1];
+      var mid = p.clone().add(q).multiplyScalar(0.5);
+      var dx = q.x - p.x, dz = q.z - p.z;
+      var nx = -dz, nz = dx;
+      if (nx * (interior.x - mid.x) + nz * (interior.z - mid.z) > 0) { nx = -nx; nz = -nz; }
+      var ln = Math.hypot(nx, nz) || 1;
+      var fold = makeHinge(model, mid.x, 0, mid.z, Math.atan2(nx / ln, nz / ln));
+      addFace(ctx, fold, flapGeo(Math.hypot(dx, dz), h), shadeColor(base, shades[idx]), { role: 'yan', slot: 'side' + idx, label: e[2] });
+      return fold;
+    });
+    var topFold = makeHinge(sideFolds[0], 0, 0, h, 0);
+    var Ct = new THREE.Vector3(0, h, 0), At = new THREE.Vector3(a, h, 0), Bt = new THREE.Vector3(0, h, b);
+    function solve(angle) {
+      sideFolds.forEach(function (f) { f.rotation.x = -Math.PI / 2; });
+      topFold.rotation.x = angle;
+      model.updateMatrixWorld(true);
+      var inv = new THREE.Matrix4().copy(topFold.matrixWorld).invert();
+      return [Ct, At, Bt].map(function (v) { return model.localToWorld(v.clone()).applyMatrix4(inv); });
+    }
+    function good(vs) {
+      if (vs.some(function (v) { return Math.abs(v.y) > 1e-3; })) return false;
+      var zs = vs.map(function (v) { return v.z; });
+      return Math.min.apply(null, zs) > -0.05 && Math.max.apply(null, zs) > 0.2;
+    }
+    var angle = -Math.PI / 2;
+    var lv = solve(angle);
+    if (!good(lv)) { angle = Math.PI / 2; lv = solve(angle); }
+    if (!good(lv)) ctx.warnings.push('Üst taban hizası kurulamadı');
+    var tg = new THREE.BufferGeometry();
+    tg.setAttribute('position', new THREE.Float32BufferAttribute([
+      lv[0].x, lv[0].y, lv[0].z, lv[1].x, lv[1].y, lv[1].z, lv[2].x, lv[2].y, lv[2].z
+    ], 3));
+    tg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2));
+    tg.computeVertexNormals();
+    addFace(ctx, topFold, tg, shadeColor(base, 0.18), { role: 'ust', slot: 'ust', label: 'Üst taban' });
+    var pts = [C, A, B, Ct, At, Bt];
+    addSolidFrame(ctx, model, pts, [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3], [0, 3], [1, 4], [2, 5]]);
+    var pad = ctx.look.pad;
+    var cLen = hypot2(a, b);
+    var nxc = b / cLen, nzc = a / cLen;
+    var mx = a / 2, mz = b / 2;
+    addDimLine(model, new THREE.Vector3(0, 0, -pad * 0.45), new THREE.Vector3(a, 0, -pad * 0.45), 'dim', ctx);
+    addLabel(model, 'a = ' + fmt(a) + ' cm', { x: a / 2, y: pad * 0.2, z: -pad * 0.95 }, 'dim', ctx);
+    addDimLine(model, new THREE.Vector3(-pad * 0.45, 0, 0), new THREE.Vector3(-pad * 0.45, 0, b), 'dim', ctx);
+    addLabel(model, 'b = ' + fmt(b) + ' cm', { x: -pad, y: pad * 0.2, z: b / 2 }, 'dim', ctx);
+    addDimLine(model,
+      new THREE.Vector3(A.x + nxc * pad * 0.45, 0, A.z + nzc * pad * 0.45),
+      new THREE.Vector3(B.x + nxc * pad * 0.45, 0, B.z + nzc * pad * 0.45),
+      'dim', ctx);
+    addLabel(model, 'c = ' + fmt(cLen) + ' cm', { x: mx + nxc * pad, y: pad * 0.25, z: mz + nzc * pad }, 'dim', ctx);
+    addDimLine(model, new THREE.Vector3(-pad * 0.7, 0, -pad * 0.7), new THREE.Vector3(-pad * 0.7, h, -pad * 0.7), 'dim-h', ctx);
+    addLabel(model, 'h = ' + fmt(h) + ' cm', { x: -pad * 1.25, y: h / 2, z: -pad * 0.7 }, 'dim-h', ctx);
+    var cells = triCells(a, b, h);
+    var cubes = buildUnitGrid(model, cells, triNote(a, b, h, cells.length), ctx);
+    return finish(ctx, model, function (t) {
+      sideFolds.forEach(function (f) { f.rotation.x = -Math.PI / 2 * (1 - t); });
+      topFold.rotation.x = angle * (1 - t);
+    }, cubes);
+  }
+  function triCells(a, b, h) {
+    var na = wholeCm(a), nb = wholeCm(b), nh = wholeCm(h);
+    var pos = [];
+    for (var j = 0; j < nh; j++) for (var i = 0; i < na; i++) for (var k = 0; k < nb; k++) {
+      if ((i + 1) / a + (k + 1) / b <= 1 + 1e-6) pos.push(new THREE.Vector3(i + 0.5, j + 0.5, k + 0.5));
+    }
+    return pos;
+  }
+  function triNote(a, b, h, n) {
+    var vol = a * b / 2 * h;
+    if (!n) return 'Bu ölçülerde üçgenin içine tam birim küp sığmıyor. Kenarları biraz büyüt. Hacim yine de ' + fmt(vol) + ' cm³.';
+    return 'İçine tam sığan birim küp: ' + n + '. Hacim ' + fmt(vol) + ' cm³. Üçgen taban birim karelerle her zaman tam örtülmez; boşluklar üçgenin parçalarıdır.';
+  }
+
+  function buildPyr(shape, dims) {
+    var ctx = begin(shape, dims);
+    var a = dims.a, h = dims.h;
+    var m = hypot2(h, a / 2);
+    var foldAngle = Math.atan2(-h, -a / 2);
+    var base = SHAPE_COLOR.piramit;
+    var model = new THREE.Group();
+    model.position.y = -h / 2;
+    addFace(ctx, model, centeredPlane(a, a), shadeColor(base, -0.16), { role: 'taban', slot: 'bottom', label: 'Taban' });
+    var specs = [[0, 0, a / 2, 0], [0, 0, -a / 2, Math.PI], [a / 2, 0, 0, Math.PI / 2], [-a / 2, 0, 0, -Math.PI / 2]];
+    var shades = [0, -0.1, 0.08, -0.04];
+    var folds = specs.map(function (s, idx) {
+      var fold = makeHinge(model, s[0], s[1], s[2], s[3]);
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([-a / 2, 0, 0, a / 2, 0, 0, 0, 0, m], 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, a / 3, 0, a / 6, m / 3], 2));
+      geo.computeVertexNormals();
+      addFace(ctx, fold, geo, shadeColor(base, shades[idx]), { role: 'yan', slot: 'side' + idx, label: 'Yan yüz' });
+      return fold;
+    });
+    var corners = [
+      new THREE.Vector3(-a / 2, 0, -a / 2), new THREE.Vector3(a / 2, 0, -a / 2),
+      new THREE.Vector3(a / 2, 0, a / 2), new THREE.Vector3(-a / 2, 0, a / 2),
+      new THREE.Vector3(0, h, 0)
+    ];
+    addSolidFrame(ctx, model, corners, [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [1, 4], [2, 4], [3, 4]]);
+    var pad = ctx.look.pad;
+    addDimLine(model, new THREE.Vector3(-a / 2, 0, a / 2 + pad * 0.5), new THREE.Vector3(a / 2, 0, a / 2 + pad * 0.5), 'dim', ctx);
+    addLabel(model, 'a = ' + fmt(a) + ' cm', { x: 0, y: pad * 0.15, z: a / 2 + pad }, 'dim', ctx);
+    addDimLine(model, new THREE.Vector3(a / 2 + pad, 0, 0), new THREE.Vector3(a / 2 + pad, h, 0), 'dim-h', ctx);
+    addLabel(model, 'h = ' + fmt(h) + ' cm', { x: a / 2 + pad * 1.45, y: h / 2, z: 0 }, 'dim-h', ctx);
+    addDimLine(model, new THREE.Vector3(0, 0, a / 2 + pad * 0.15), new THREE.Vector3(0, h, pad * 0.12), 'dim', ctx);
+    addLabel(model, 'm = ' + fmt(m) + ' cm', { x: pad * 0.8, y: h * 0.45, z: a / 4 + pad * 0.3 }, 'dim', ctx);
+    return finish(ctx, model, function (t) {
+      folds.forEach(function (f) { f.rotation.x = foldAngle * (1 - t); });
+    }, null);
+  }
+
+  function discXZ(radius, seg) {
+    var g = new THREE.BufferGeometry();
+    var arr = [0, 0, 0];
+    var uv = [0.5, 0.5];
+    for (var i = 0; i <= seg; i++) {
+      var th = (i / seg) * Math.PI * 2;
+      arr.push(radius * Math.cos(th), 0, radius * Math.sin(th));
+      uv.push(0.5 + 0.5 * Math.cos(th), 0.5 + 0.5 * Math.sin(th));
+    }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    var idx = [];
+    for (var k = 1; k <= seg; k++) idx.push(0, k, k + 1);
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+  function cylPoint(i, j, seg, r, h, t, target) {
+    var th = (i / seg) * Math.PI * 2;
+    var y = -h / 2 + j * h;
+    var fx = r * Math.cos(th), fy = y, fz = r * Math.sin(th);
+    var gx = (th - Math.PI) * r, gy = 0, gz = y;
+    target.set(fx * (1 - t) + gx * t, fy * (1 - t) + gy * t, fz * (1 - t) + gz * t);
+    return target;
+  }
+
+  function buildCyl(shape, dims) {
+    var ctx = begin(shape, dims);
+    var r = dims.r, h = dims.h, seg = 48;
+    var base = SHAPE_COLOR.silindir;
+    var model = new THREE.Group();
+    var positions = new Float32Array((seg + 1) * 2 * 3);
+    var uvs = [];
+    var indices = [];
+    for (var i = 0; i <= seg; i++) {
+      for (var j = 0; j < 2; j++) {
+        uvs.push((i / seg) * Math.max(1, Math.PI * 2 * r / 3), j * Math.max(1, h / 3));
+      }
+    }
+    for (var s = 0; s < seg; s++) {
+      var a0 = s * 2, b0 = a0 + 1, c0 = a0 + 2, d0 = a0 + 3;
+      indices.push(a0, b0, c0, b0, d0, c0);
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    var side = addFace(ctx, model, geo, base, { role: 'yanal', slot: 'yanal', family: 'curved', label: 'Yanal yüzey', boundary: false, tubes: false, corners: false });
+    var bottom = addFace(ctx, model, discXZ(r, seg), shadeColor(base, -0.18), { role: 'taban', slot: 'bottom', family: 'cap', label: 'Alt taban', tubes: false, corners: false });
+    var top = addFace(ctx, model, discXZ(r, seg), shadeColor(base, 0.16), { role: 'ust', slot: 'top', family: 'cap', label: 'Üst taban', tubes: false, corners: false });
+    function makeRim() {
+      var rg = new THREE.BufferGeometry();
+      rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(seg * 3), 3));
+      var mat = themeLineMat();
+      var loop = new THREE.LineLoop(rg, mat);
+      loop.userData.kind = 'rim';
+      model.add(loop);
+      return loop;
+    }
+    var rimB = makeRim(), rimT = makeRim();
+    var tmp = new THREE.Vector3();
+    var gap = Math.max(0.16, r * 0.06);
+    function write(t) {
+      var pos = geo.attributes.position;
+      for (var ii = 0; ii <= seg; ii++) {
+        for (var jj = 0; jj < 2; jj++) {
+          cylPoint(ii, jj, seg, r, h, t, tmp);
+          pos.setXYZ(ii * 2 + jj, tmp.x, tmp.y, tmp.z);
+        }
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+      geo.computeBoundingBox();
+      geo.computeBoundingSphere();
+      [rimB, rimT].forEach(function (loop, j) {
+        var rp = loop.geometry.attributes.position;
+        for (var n = 0; n < seg; n++) {
+          cylPoint(n, j, seg, r, h, t, tmp);
+          rp.setXYZ(n, tmp.x, tmp.y, tmp.z);
+        }
+        rp.needsUpdate = true;
+        loop.geometry.computeBoundingBox();
+        loop.geometry.computeBoundingSphere();
+      });
+      var capT = Math.max(0, (t - 0.12) / 0.88);
+      bottom.position.set(0, -h / 2 * (1 - capT), (-h / 2 - r - gap) * capT);
+      top.position.set(0, h / 2 * (1 - capT), (h / 2 + r + gap) * capT);
+    }
+    write(0);
+    var pad = ctx.look.pad;
+    addDimLine(model, new THREE.Vector3(0, -h / 2 - pad * 0.25, 0), new THREE.Vector3(r, -h / 2 - pad * 0.25, 0), 'dim', ctx);
+    addLabel(model, 'r = ' + fmt(r) + ' cm', { x: r / 2, y: -h / 2 - pad * 0.7, z: 0 }, 'dim', ctx);
+    addDimLine(model, new THREE.Vector3(r + pad, -h / 2, 0), new THREE.Vector3(r + pad, h / 2, 0), 'dim-h', ctx);
+    addLabel(model, 'h = ' + fmt(h) + ' cm', { x: r + pad * 1.5, y: 0, z: 0 }, 'dim-h', ctx);
+    return finish(ctx, model, write, null);
+  }
+
+  function buildCone(shape, dims) {
+    var ctx = begin(shape, dims);
+    var r = dims.r, h = dims.h, seg = 48;
+    var l = hypot2(r, h);
+    var base = SHAPE_COLOR.koni;
+    var model = new THREE.Group();
+    var positions = new Float32Array(seg * 9);
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    var uvs = [];
+    for (var u = 0; u < seg * 3; u++) uvs.push((u % 3) / 3, 0.2 + 0.6 * ((u % 3) === 0 ? 1 : 0));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    var side = addFace(ctx, model, geo, base, { role: 'yanal', slot: 'yanal', family: 'curved', label: 'Yanal yüzey', boundary: false, tubes: false, corners: false });
+    var cap = addFace(ctx, model, discXZ(r, seg), shadeColor(base, -0.16), { role: 'taban', slot: 'bottom', family: 'cap', label: 'Taban', tubes: false, corners: false });
+    var rimGeo = new THREE.BufferGeometry();
+    rimGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(seg * 3), 3));
+    var rim = new THREE.LineLoop(rimGeo, themeLineMat());
+    rim.userData.kind = 'rim';
+    model.add(rim);
+    var apex = new THREE.Group();
+    apex.userData.kind = 'solid-vert';
+    apex.userData.follow = true;
+    apex.add(new THREE.Mesh(ctx.vertHaloGeo, ctx.vertHaloMat));
+    apex.add(new THREE.Mesh(ctx.vertGeo, ctx.vertMat));
+    model.add(apex);
+    var gap = Math.max(0.16, r * 0.06);
+    function pointAt(i, which, t, target) {
+      var th = (i / seg) * Math.PI * 2;
+      var phi = (th - Math.PI) * (r / l);
+      if (which === 'apex') {
+        target.set(0, (h / 2) * (1 - t), 0);
+        return target;
+      }
+      var fx = r * Math.cos(th), fy = -h / 2, fz = r * Math.sin(th);
+      var gx = l * Math.sin(phi), gy = 0, gz = l * Math.cos(phi);
+      target.set(fx * (1 - t) + gx * t, fy * (1 - t) + gy * t, fz * (1 - t) + gz * t);
+      return target;
+    }
+    var tmp = new THREE.Vector3();
+    function write(t) {
+      var pos = geo.attributes.position;
+      var p = 0;
+      for (var i = 0; i < seg; i++) {
+        pointAt(0, 'apex', t, tmp); pos.setXYZ(p++, tmp.x, tmp.y, tmp.z);
+        pointAt(i + 1, 'base', t, tmp); pos.setXYZ(p++, tmp.x, tmp.y, tmp.z);
+        pointAt(i, 'base', t, tmp); pos.setXYZ(p++, tmp.x, tmp.y, tmp.z);
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+      geo.computeBoundingBox();
+      geo.computeBoundingSphere();
+      var rp = rim.geometry.attributes.position;
+      for (var n = 0; n < seg; n++) {
+        pointAt(n, 'base', t, tmp);
+        rp.setXYZ(n, tmp.x, tmp.y, tmp.z);
+      }
+      rp.needsUpdate = true;
+      rim.geometry.computeBoundingBox();
+      rim.geometry.computeBoundingSphere();
+      pointAt(0, 'apex', t, apex.position);
+      var capT = Math.max(0, (t - 0.12) / 0.88);
+      cap.position.set(0, (-h / 2) * (1 - capT), (l + r + gap) * capT);
+    }
+    write(0);
+    var pad = ctx.look.pad;
+    addDimLine(model, new THREE.Vector3(0, -h / 2 - pad * 0.2, 0), new THREE.Vector3(r, -h / 2 - pad * 0.2, 0), 'dim', ctx);
+    addLabel(model, 'r = ' + fmt(r) + ' cm', { x: r / 2, y: -h / 2 - pad * 0.65, z: 0 }, 'dim', ctx);
+    addDimLine(model, new THREE.Vector3(r + pad, -h / 2, 0), new THREE.Vector3(r + pad, h / 2, 0), 'dim-h', ctx);
+    addLabel(model, 'h = ' + fmt(h) + ' cm', { x: r + pad * 1.45, y: 0, z: 0 }, 'dim-h', ctx);
+    addDimLine(model, new THREE.Vector3(0, h / 2, pad * 0.2), new THREE.Vector3(r, -h / 2, pad * 0.2), 'dim', ctx);
+    addLabel(model, 'l = ' + fmt(l) + ' cm', { x: r * 0.55 + pad * 0.4, y: 0, z: pad * 0.85 }, 'dim', ctx);
+    return finish(ctx, model, write, null);
+  }
+
+  function buildSphere(shape, dims) {
+    var ctx = begin(shape, dims);
+    var r = dims.r;
+    var nG = 8, rows = 22, cols = 5;
+    var dTheta = Math.PI * 2 / nG;
+    var base = SHAPE_COLOR.kure;
+    var model = new THREE.Group();
+    var gores = [];
+    for (var g = 0; g < nG; g++) {
+      var center = -Math.PI + (g + 0.5) * dTheta;
+      var count = (rows + 1) * (cols + 1);
+      var positions = new Float32Array(count * 3);
+      var uvs = new Float32Array(count * 2);
+      var indices = [];
+      for (var j = 0; j <= rows; j++) {
+        for (var i = 0; i <= cols; i++) {
+          var idx = j * (cols + 1) + i;
+          uvs[idx * 2] = (g + i / cols) * 0.55;
+          uvs[idx * 2 + 1] = (j / rows) * Math.max(1, Math.PI * r / 3);
+        }
+      }
+      for (var ii = 0; ii < cols; ii++) for (var jj = 0; jj < rows; jj++) {
+        var a = jj * (cols + 1) + ii;
+        var b = a + 1, c = a + (cols + 1), d = c + 1;
+        indices.push(a, b, c, b, d, c);
+      }
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      var mesh = addFace(ctx, model, geo, base, { role: 'kure', slot: 'gore', family: 'curved', label: g === 0 ? 'Küre yüzeyi' : '', boundary: false, tubes: false, corners: false });
+      gores.push({ geo: geo, center: center, mesh: mesh });
+    }
+    function write(t) {
+      var pitch = r * dTheta * 1.18;
+      var total = (nG - 1) * pitch;
+      gores.forEach(function (gore, g) {
+        var xCenter = -total / 2 + g * pitch;
+        var pos = gore.geo.attributes.position;
+        var p = 0;
+        for (var j = 0; j <= rows; j++) {
+          var phi = (j / rows) * Math.PI;
+          var sp = Math.sin(phi), cp = Math.cos(phi);
+          for (var i = 0; i <= cols; i++) {
+            var uu = i / cols;
+            var th = gore.center + (uu - 0.5) * dTheta;
+            var thF = gore.center + (uu - 0.5) * dTheta * 1.004;
+            var fx = r * sp * Math.cos(thF), fy = r * cp, fz = r * sp * Math.sin(thF);
+            var gx = xCenter + (uu - 0.5) * dTheta * r * sp;
+            var gz = (phi - Math.PI / 2) * r;
+            pos.setXYZ(p++, fx * (1 - t) + gx * t, fy * (1 - t), fz * (1 - t) + gz * t);
+          }
+        }
+        pos.needsUpdate = true;
+        gore.geo.computeVertexNormals();
+        gore.geo.computeBoundingBox();
+        gore.geo.computeBoundingSphere();
+      });
+    }
+    write(0);
+    var eq = new THREE.BufferGeometry();
+    var eqp = [];
+    for (var k = 0; k <= 64; k++) {
+      var th = (k / 64) * Math.PI * 2;
+      eqp.push(r * Math.cos(th), 0, r * Math.sin(th));
+    }
+    eq.setAttribute('position', new THREE.Float32BufferAttribute(eqp, 3));
+    var eqLine = new THREE.LineLoop(eq, ctx.lineMat);
+    eqLine.userData.kind = 'dim';
+    model.add(eqLine);
+    var dir = new THREE.Vector3(0.62, 0.18, 0.76).normalize();
+    addDimLine(model, new THREE.Vector3(0, 0, 0), dir.clone().multiplyScalar(r), 'dim-h', ctx);
+    var mid = dir.clone().multiplyScalar(r * 0.55);
+    addLabel(model, 'r = ' + fmt(r) + ' cm', { x: mid.x, y: mid.y + ctx.look.pad * 0.35, z: mid.z }, 'dim-h', ctx);
+    return finish(ctx, model, write, null);
+  }
+
+  function buildUnitGrid(model, positions, note, ctx) {
+    positions.sort(function (p, q) { return p.y - q.y || p.z - q.z || p.x - q.x; });
+    var root = new THREE.Group();
+    root.userData.kind = 'unit-root';
+    root.visible = false;
+    var mesh = null;
+    if (positions.length) {
+      var geo = new THREE.BoxGeometry(1, 1, 1);
+      var mat = new THREE.MeshPhongMaterial({ map: PAT.cube, color: 0xffffff, shininess: 8 });
+      mesh = new THREE.InstancedMesh(geo, mat, positions.length);
+      mesh.frustumCulled = false;
+      mesh.userData.ignoreBounds = true;
+      if (mesh.instanceMatrix.setUsage && THREE.DynamicDrawUsage) mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      root.add(mesh);
+    }
+    model.add(root);
+    var api = {
+      root: root, mesh: mesh, positions: positions, note: note, shown: 0, playing: false,
+      play: function () { this.shown = 0; this.playing = this.positions.length > 0; this.apply(0); },
+      finish: function () { this.shown = this.positions.length; this.playing = false; this.apply(this.shown); },
+      step: function (dt) {
+        var speed = Math.max(this.positions.length / 1.35, 10);
+        this.shown = Math.min(this.positions.length, this.shown + speed * dt);
+        this.apply(this.shown);
+        return this.shown < this.positions.length - 0.001;
+      },
+      apply: function (count) {
+        if (!this.mesh) return;
+        var dummy = new THREE.Object3D();
+        for (var i = 0; i < this.positions.length; i++) {
+          var k = Math.max(0, Math.min(1, count - i));
+          dummy.position.copy(this.positions[i]);
+          dummy.scale.setScalar(k <= 0 ? 0.001 : 0.92 * (0.15 + 0.85 * Math.min(1, k)));
+          dummy.updateMatrix();
+          this.mesh.setMatrixAt(i, dummy.matrix);
+        }
+        this.mesh.instanceMatrix.needsUpdate = true;
+      }
+    };
+    return api;
+  }
+
+  function buildShape(shape, dims) {
+    if (shape.id === 'kup' || shape.id === 'prizma') return buildBox(shape, dims);
+    if (shape.id === 'ucgen') return buildTri(shape, dims);
+    if (shape.id === 'piramit') return buildPyr(shape, dims);
+    if (shape.id === 'silindir') return buildCyl(shape, dims);
+    if (shape.id === 'koni') return buildCone(shape, dims);
+    return buildSphere(shape, dims);
+  }
+
+  function disposeNode(obj) {
+    var geos = new Set();
+    var mats = new Set();
+    obj.traverse(function (o) {
+      if (o.geometry && !(o.geometry.userData && o.geometry.userData.shared)) geos.add(o.geometry);
+      if (o.material) {
+        var list = Array.isArray(o.material) ? o.material : [o.material];
+        list.forEach(function (m) { mats.add(m); });
+      }
+    });
+    geos.forEach(function (g) { g.dispose(); });
+    mats.forEach(function (m) {
+      if (m.map && !(sharedTextures && sharedTextures.has(m.map))) m.map.dispose();
+      m.dispose();
+    });
+  }
+
+  function eachKind(kind, fn) {
+    if (!current) return;
+    current.root.traverse(function (o) {
+      if (o.userData && o.userData.kind === kind) fn(o);
+    });
+  }
+  function flatNow() { return state.unfold > 0.03; }
+
+  function syncVisibility() {
+    if (!current) return;
+    var flat = flatNow();
+    var wire = state.view.mode === 'wire';
+    var sectionOn = state.sectionMode !== 'none';
+    var cubesOn = state.unitCubes && !flat && !sectionOn;
+    eachKind('face', function (o) {
+      o.visible = true;
+    });
+    eachKind('solid-edge', function (o) { o.visible = !flat && !wire && !sectionOn; });
+    eachKind('face-edge', function (o) { o.visible = flat && !wire && !sectionOn; });
+    eachKind('rim', function (o) { o.visible = !wire && !sectionOn; });
+    eachKind('solid-tube', function (o) { o.visible = !flat && state.view.edges; });
+    eachKind('face-tube', function (o) { o.visible = flat && state.view.edges; });
+    eachKind('solid-vert', function (o) { o.visible = state.view.verts && (!!o.userData.follow || !flat); });
+    eachKind('face-vert', function (o) { o.visible = flat && state.view.verts; });
+    eachKind('part-label', function (o) { o.visible = state.view.parts && state.sectionMode === 'none' && !cubesOn; });
+    eachKind('face-num', function (o) { o.visible = state.view.faces && !state.view.parts && state.sectionMode === 'none' && !cubesOn; });
+    eachKind('dim', function (o) { o.visible = state.view.labels && !flat; });
+    eachKind('dim-h', function (o) { o.visible = (state.view.labels || state.view.parts) && !flat; });
+    eachKind('unit-root', function (o) { o.visible = cubesOn; });
+    applyLineColors();
+    dirty = true;
+  }
+  function applyLineColors() {
+    if (!current) return;
+    var c = theme === 'dark' ? 0xF4F7FB : 0x1B2433;
+    current.root.traverse(function (o) {
+      var k = o.userData && o.userData.kind;
+      if ((k === 'solid-edge' || k === 'face-edge' || k === 'rim' || k === 'dim') && o.material && o.material.color && o.material.userData && o.material.userData.themeLine) {
+        o.material.color.set(k === 'rim' && state.view.edges ? 0xFF9F1C : c);
+      }
+      if (o.isLineSegments || o.isLineLoop) {
+        if (o.material && o.material.userData && o.material.userData.themeLine) {
+          o.material.color.set((o.userData.kind === 'rim' && state.view.edges) ? 0xFF9F1C : c);
+        }
+      }
+    });
+  }
+  function syncMaterials() {
+    if (!current) return;
+    var cubesOn = state.unitCubes && !flatNow() && state.sectionMode === 'none';
+    eachKind('face', function (mesh) {
+      var m = mesh.material;
+      var map = null;
+      var color = mesh.userData.baseColor;
+      if (state.view.parts && !cubesOn) {
+        map = patternFor(mesh.userData.role);
+        color = 0xffffff;
+      } else if (state.view.faces && !cubesOn) color = mesh.userData.faceColor;
+      m.map = map;
+      m.color.setHex(color);
+      m.wireframe = state.view.mode === 'wire' && !cubesOn;
+      if (cubesOn) {
+        m.transparent = true; m.opacity = 0.16; m.depthWrite = false; m.wireframe = false;
+      } else if (state.view.mode === 'clear') {
+        m.transparent = true; m.opacity = 0.48; m.depthWrite = false;
+      } else {
+        m.transparent = false; m.opacity = 1; m.depthWrite = true;
+      }
+      m.clippingPlanes = current.clipOn ? [current.clipPlane] : null;
+      m.needsUpdate = true;
+    });
+    dirty = true;
+  }
+
+  function clearSectionGroup() {
+    if (!current || !current.sectionGroup) return;
+    current.modelRemove.remove(current.sectionGroup);
+    disposeNode(current.sectionGroup);
+    current.sectionGroup = null;
+  }
+  function v3(p) { return new THREE.Vector3(p.x, p.y, p.z); }
+
+  function applySection(assignClip) {
+    if (!current) return;
+    clearSectionGroup();
+    var shape = shapeById(state.shapeId);
+    var info = sectionAt(shape.id, dimsNow(), state.sectionMode, state.sectionU);
+    current.sectionInfo = info;
+    if (!info || !info.valid) {
+      if (current.clipOn) {
+        current.clipOn = false;
+        syncMaterials();
+      }
+      return;
+    }
+    var model = current.modelRef;
+    model.updateWorldMatrix(true, false);
+    var n = v3(info.normal).transformDirection(model.matrixWorld).normalize();
+    var p = model.localToWorld(v3(info.point));
+    current.clipPlane.setFromNormalAndCoplanarPoint(n, p);
+    if (!current.clipOn || assignClip) {
+      current.clipOn = true;
+      syncMaterials();
+    }
+    var group = new THREE.Group();
+    var capMat = new THREE.MeshBasicMaterial({ color: 0xFFF6D8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    var poly = info.poly;
+    if (info.disc) {
+      var disc = new THREE.Mesh(new THREE.CircleGeometry(info.disc.r, 48), capMat);
+      disc.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v3(info.disc.n).normalize());
+      disc.position.copy(v3(info.disc.c));
+      group.add(disc);
+      poly = [];
+      var nn = v3(info.disc.n).normalize();
+      var ref = Math.abs(nn.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+      var uu = new THREE.Vector3().crossVectors(nn, ref).normalize();
+      var vv = new THREE.Vector3().crossVectors(nn, uu).normalize();
+      for (var s = 0; s < 28; s++) {
+        var ang = (s / 28) * Math.PI * 2;
+        var center = v3(info.disc.c);
+        poly.push({
+          x: center.x + Math.cos(ang) * info.disc.r * uu.x + Math.sin(ang) * info.disc.r * vv.x,
+          y: center.y + Math.cos(ang) * info.disc.r * uu.y + Math.sin(ang) * info.disc.r * vv.y,
+          z: center.z + Math.cos(ang) * info.disc.r * uu.z + Math.sin(ang) * info.disc.r * vv.z
+        });
+      }
+    } else if (poly && poly.length >= 3) {
+      var arr = [];
+      poly.forEach(function (pt) { arr.push(pt.x, pt.y, pt.z); });
+      var cg = new THREE.BufferGeometry();
+      cg.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+      var idx = [];
+      for (var i = 1; i < poly.length - 1; i++) idx.push(0, i, i + 1);
+      cg.setIndex(idx);
+      cg.computeVertexNormals();
+      group.add(new THREE.Mesh(cg, capMat));
+    }
+    if (poly && poly.length >= 2) {
+      var loopGeo = new THREE.BufferGeometry();
+      var lp = [];
+      poly.forEach(function (pt) { lp.push(pt.x, pt.y, pt.z); });
+      loopGeo.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+      var loop = new THREE.LineLoop(loopGeo, new THREE.LineBasicMaterial({ color: 0x1A1A1A }));
+      loop.renderOrder = 6;
+      group.add(loop);
+      var hatch = hatchPositions(poly, info.normal);
+      if (hatch.length) {
+        var hg = new THREE.BufferGeometry();
+        hg.setAttribute('position', new THREE.Float32BufferAttribute(hatch, 3));
+        group.add(new THREE.LineSegments(hg, new THREE.LineBasicMaterial({ color: 0x1A1A1A })));
+      }
+    }
+    var labelPos = v3(info.point).addScaledVector(v3(info.normal), -Math.max(0.2, lookOf(dimsNow()).S * 0.12));
+    var lab = makeSprite('Kesit: ' + info.name, lookOf(dimsNow()).labH);
+    lab.position.copy(labelPos);
+    group.add(lab);
+    var size = lookOf(dimsNow()).S * 0.95;
+    var hn = v3(info.normal).normalize();
+    var href = Math.abs(hn.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+    var hu = new THREE.Vector3().crossVectors(hn, href).normalize();
+    var hv = new THREE.Vector3().crossVectors(hn, hu).normalize();
+    var center = v3(info.point);
+    var planeGeo = new THREE.BufferGeometry();
+    var corners = [hu.clone().multiplyScalar(-size).add(hv.clone().multiplyScalar(-size)), hu.clone().multiplyScalar(size).add(hv.clone().multiplyScalar(-size)), hu.clone().multiplyScalar(size).add(hv.clone().multiplyScalar(size)), hu.clone().multiplyScalar(-size).add(hv.clone().multiplyScalar(size))];
+    var pa = [];
+    corners.forEach(function (c) { pa.push(center.x + c.x, center.y + c.y, center.z + c.z); });
+    planeGeo.setAttribute('position', new THREE.Float32BufferAttribute(pa, 3));
+    planeGeo.setIndex([0, 1, 2, 0, 2, 3]);
+    var planeMesh = new THREE.Mesh(planeGeo, new THREE.MeshBasicMaterial({
+      color: theme === 'dark' ? 0x8FB4FF : 0x5B8DEF, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false
+    }));
+    planeMesh.userData.ignoreBounds = true;
+    group.add(planeMesh);
+    var help = makeSprite('Kesen düzlem', lookOf(dimsNow()).labH * 0.85);
+    help.position.copy(center).addScaledVector(hu, size * 0.62).addScaledVector(hv, size * 0.2);
+    help.userData.ignoreBounds = true;
+    group.add(help);
+    model.add(group);
+    current.sectionGroup = group;
+    dirty = true;
+  }
+
+  function hatchPositions(poly, normal) {
+    var n = v3(normal).normalize();
+    var origin = v3(poly[0]);
+    var ref = Math.abs(n.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+    var u = new THREE.Vector3().crossVectors(n, ref).normalize();
+    var v = new THREE.Vector3().crossVectors(n, u).normalize();
+    var coords = poly.map(function (pt) {
+      var d = v3(pt).sub(origin);
+      return { u: d.dot(u), v: d.dot(v) };
+    });
+    var uMin = Infinity, uMax = -Infinity;
+    coords.forEach(function (c) { uMin = Math.min(uMin, c.u); uMax = Math.max(uMax, c.u); });
+    var out = [];
+    var steps = 6;
+    for (var i = 1; i < steps; i++) {
+      var uu = uMin + (uMax - uMin) * (i / steps);
+      var hits = [];
+      for (var k = 0; k < coords.length; k++) {
+        var a = coords[k], b = coords[(k + 1) % coords.length];
+        if (Math.abs(b.u - a.u) < 1e-8) continue;
+        var t = (uu - a.u) / (b.u - a.u);
+        if (t >= -1e-3 && t <= 1 + 1e-3) hits.push(a.v + t * (b.v - a.v));
+      }
+      if (hits.length >= 2) {
+        hits.sort(function (p, q) { return p - q; });
+        var p0 = origin.clone().addScaledVector(u, uu).addScaledVector(v, hits[0]);
+        var p1 = origin.clone().addScaledVector(u, uu).addScaledVector(v, hits[hits.length - 1]);
+        out.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z);
+      }
+    }
+    return out;
+  }
+
+  function expandBounds(obj, target) {
+    target.makeEmpty();
+    obj.updateMatrixWorld(true);
+    obj.traverse(function (o) {
+      if (!o.geometry || (o.userData && o.userData.ignoreBounds)) return;
+      var k = o.userData && o.userData.kind;
+      if (!o.visible && k !== 'dim' && k !== 'dim-h') return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      var box = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      target.union(box);
+    });
+  }
+  function updateCamera() {
+    var sp = Math.sin(phi), cp = Math.cos(phi);
+    camera.position.set(
+      target.x + radius * sp * Math.sin(theta),
+      target.y + radius * cp,
+      target.z + radius * sp * Math.cos(theta)
+    );
+    camera.up.set(0, 1, 0);
+    camera.lookAt(target);
+    var dist = Math.max(0.001, camera.position.distanceTo(target));
+    camera.near = Math.max(0.05, dist / 200);
+    camera.far = Math.max(80, dist * 40);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+  }
+  function fitCamera(resetAngles) {
+    if (!current) return;
+    var box = new THREE.Box3();
+    expandBounds(current.root, box);
+    if (box.isEmpty()) return;
+    var sphere = box.getBoundingSphere(new THREE.Sphere());
+    var vFov = camera.fov * Math.PI / 180;
+    var hFov = 2 * Math.atan(Math.tan(vFov / 2) * Math.max(0.55, camera.aspect));
+    var fit = Math.min(vFov, hFov);
+    var needed = (sphere.radius * 1.2) / Math.sin(fit / 2);
+    needed = clamp(needed, 2.2, 280);
+    if (resetAngles) {
+      theta = HOME_THETA; phi = HOME_PHI; userOrbit = false;
+      target.copy(sphere.center); radius = needed;
+    } else if (!userOrbit) {
+      target.copy(sphere.center); radius = needed;
+    } else if (radius < needed * 0.98) radius = needed;
+    updateCamera();
+    dirty = true;
+  }
+
+  function rebuildGeometry() {
+    var prev = current;
+    current = null;
+    if (prev) {
+      scene.remove(prev.root);
+      disposeNode(prev.root);
+    }
+    var shape = shapeById(state.shapeId);
+    var handle = buildShape(shape, dimsNow());
+    var model = handle.root.children[0];
+    handle.modelRef = model;
+    handle.modelRemove = model;
+    scene.add(handle.root);
+    current = handle;
+    handle.setUnfold(state.unfold);
+    syncMaterials();
+    syncVisibility();
+    applySection(true);
+    if (state.unitCubes && handle.cubes) {
+      if (reduceMotion) handle.cubes.finish();
+      else handle.cubes.play();
+    }
+    renderFormula();
+    renderHud();
+    updateCubeNote();
+    dirty = true;
+  }
+
+  function icon(id) {
+    var paths = {
+      kup: '<path d="M16 4 L28 10 V22 L16 28 L4 22 V10 Z"/><path d="M16 16 V28 M16 16 L4 10 M16 16 L28 10"/>',
+      prizma: '<path d="M7 12 H20 V24 H7 Z"/><path d="M20 12 L27 8 V20 L20 24"/><path d="M7 12 L14 8 H27"/>',
+      ucgen: '<path d="M6 24 L16 8 L26 24 Z"/><path d="M16 8 L23 5 L31 20 L26 24"/><path d="M6 24 L12 21"/>',
+      piramit: '<path d="M16 4 L28 26 H4 Z"/><path d="M16 4 V26 M8 22 H24"/>',
+      silindir: '<ellipse cx="16" cy="9" rx="9" ry="3.2"/><path d="M7 9 V23 M25 9 V23"/><ellipse cx="16" cy="23" rx="9" ry="3.2"/>',
+      koni: '<path d="M16 4 L27 24 H5 Z"/><ellipse cx="16" cy="24" rx="11" ry="3.2"/>',
+      kure: '<circle cx="16" cy="16" r="10"/><ellipse cx="16" cy="16" rx="10" ry="4"/><path d="M16 6 V26"/>'
+    };
+    return '<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' + paths[id] + '</svg>';
+  }
+
+  function renderShapeBar() {
+    var nav = $('shape-bar');
+    nav.innerHTML = SHAPES.map(function (s) {
+      return '<button type="button" class="shape-btn" data-shape="' + s.id + '" aria-pressed="false">' + icon(s.id) + '<span>' + s.name + '</span></button>';
+    }).join('');
+  }
+  function renderPanel() {
+    var shape = shapeById(state.shapeId);
+    $('panel-head').innerHTML = '<h2>' + shape.name + '</h2><p class="blurb">' + shape.blurb + '</p>';
+    renderDims();
+    renderTools();
+    renderTasks();
+  }
+  function renderDims() {
+    var shape = shapeById(state.shapeId);
+    var d = dimsNow();
+    $('dim-box').innerHTML = '<h2>Boyutlar</h2>' + shape.dims.map(function (def) {
+      var v = d[def.key];
+      return '<div class="dim-row"><div class="dim-top"><span>' + def.name + '</span><span class="dim-val" id="val-' + def.key + '">' + fmt(v) + ' cm</span></div>' +
+        '<div class="dim-ctrl"><button type="button" class="step" data-step="' + def.key + '" data-dir="-1" aria-label="' + def.name + ' azalt">−</button>' +
+        '<input id="rng-' + def.key + '" data-dim="' + def.key + '" type="range" min="' + def.min + '" max="' + def.max + '" step="' + def.step + '" value="' + v + '" aria-label="' + def.name + '" aria-valuetext="' + fmt(v) + ' santimetre">' +
+        '<button type="button" class="step" data-step="' + def.key + '" data-dir="1" aria-label="' + def.name + ' artır">+</button></div></div>';
+    }).join('');
+  }
+  function legendHTML(shape) {
+    if (shape.id === 'kure') return '<ul class="legend"><li><i class="sw kure"></i><span>Yüzey</span></li><li><i class="sw h"></i><span>Yarıçap</span></li></ul>';
+    if (shape.id === 'silindir' || shape.id === 'koni') return '<ul class="legend"><li><i class="sw taban"></i><span>Taban</span></li><li><i class="sw yan"></i><span>Yanal yüzey</span></li><li><i class="sw h"></i><span>Yükseklik</span></li></ul>';
+    return '<ul class="legend"><li><i class="sw taban"></i><span>Taban</span></li><li><i class="sw yan"></i><span>Yan yüz</span></li><li><i class="sw h"></i><span>Yükseklik</span></li></ul>';
+  }
+  function renderTools() {
+    var shape = shapeById(state.shapeId);
+    $('tools-box').innerHTML =
+      '<h2>İncele</h2>' +
+      '<details><summary>Nasıl kullanılır?</summary><ul>' +
+      '<li>Tek parmakla sürükleyerek cismi döndür. İki parmakla yakınlaştır ve kaydır.</li>' +
+      '<li>Bilgisayarda ok tuşları döndürür, tekerlek yakınlaştırır. Üst karakterle sürüklemek kaydırır.</li>' +
+      '<li>Boyut değişince hacmin ve alanın nasıl değiştiğine bak.</li>' +
+      '<li>Açılım, kesit ve birim küpler birlikte açık kalmaz; biri diğerini kapatır.</li>' +
+      '</ul></details>' +
+      '<p class="note">Görünüm</p><div class="seg" role="radiogroup" aria-label="Görünüm">' +
+      segBtn('solid', 'Katı') + segBtn('clear', 'Şeffaf') + segBtn('wire', 'Tel kafes') + '</div>' +
+      '<p class="note">Vurgu</p><div class="chips">' +
+      chip('faces', 'Yüzler') + chip('edges', 'Ayrıtlar') + chip('verts', 'Köşeler') + chip('parts', 'Taban / yan / yükseklik') + chip('labels', 'Ölçü etiketleri') +
+      '</div><div id="legend"' + (state.view.parts ? '' : ' hidden') + '>' + legendHTML(shape) + '</div>' +
+      '<h2>Açılım</h2><div class="dim-top"><span id="section-unfold-name">Açılma oranı</span><span id="unfold-val">%' + Math.round(state.unfold * 100) + '</span></div>' +
+      '<div class="dim-ctrl"><button type="button" class="step" id="unfold-minus" aria-label="Açılımı azalt">−</button>' +
+      '<input id="unfold-range" type="range" min="0" max="1" step="0.01" value="' + state.unfold + '" aria-label="Açılım">' +
+      '<button type="button" class="step" id="unfold-plus" aria-label="Açılımı artır">+</button></div>' +
+      '<button type="button" class="primary" id="unfold-play" style="margin-top:8px">Açılımı oynat</button>' +
+      '<h2>Kesit</h2><div class="seg" role="radiogroup" aria-label="Kesit">' +
+      secBtn('none', 'Kapalı') + secBtn('yatay', 'Yatay') + secBtn('dikey', 'Dikey') + '</div>' +
+      '<div id="section-row"' + (state.sectionMode === 'none' ? ' hidden' : '') + '><div class="dim-top"><span id="section-label"></span><span id="section-val"></span></div>' +
+      '<input id="section-range" type="range" min="0" max="1" step="0.01" value="' + state.sectionU + '" aria-label="Kesit konumu"></div>' +
+      '<div id="cube-tools"' + (shape.unitCubes ? '' : ' hidden') + '><h2>Birim küpler</h2>' +
+      '<button type="button" class="primary" id="cube-btn">' + (state.unitCubes ? 'Birim küpleri gizle' : 'Birim küplerle doldur') + '</button> ' +
+      '<button type="button" id="cube-replay"' + (state.unitCubes ? '' : ' hidden') + '>Yeniden oynat</button>' +
+      '<p class="note" id="cube-note"></p></div>';
+    syncSectionUI();
+  }
+  function segBtn(mode, label) {
+    return '<button type="button" data-view="' + mode + '" aria-pressed="' + (state.view.mode === mode) + '">' + label + '</button>';
+  }
+  function chip(flag, label) {
+    return '<button type="button" class="chip" data-flag="' + flag + '" aria-pressed="' + (state.view[flag] ? 'true' : 'false') + '">' + label + '</button>';
+  }
+  function secBtn(mode, label) {
+    return '<button type="button" data-section="' + mode + '" aria-pressed="' + (state.sectionMode === mode) + '">' + label + '</button>';
+  }
+  function syncToolButtons() {
+    document.querySelectorAll('[data-view]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.view === state.view.mode)); });
+    document.querySelectorAll('[data-flag]').forEach(function (b) { b.setAttribute('aria-pressed', state.view[b.dataset.flag] ? 'true' : 'false'); });
+    var legend = $('legend');
+    if (legend) legend.hidden = !state.view.parts;
+    syncCubeUI();
+  }
+  function syncUnfoldUI() {
+    var r = $('unfold-range'), lab = $('unfold-val');
+    if (r) r.value = String(state.unfold);
+    if (lab) lab.textContent = '%' + Math.round(state.unfold * 100);
+  }
+  function sectionSliderLabel() {
+    var id = state.shapeId;
+    if (state.sectionMode === 'dikey' && (id === 'koni' || id === 'piramit')) return 'Düzlemin açısı';
+    if (state.sectionMode === 'yatay') return 'Kesit yüksekliği';
+    return 'Kesit konumu';
+  }
+  function syncSectionUI() {
+    document.querySelectorAll('[data-section]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.section === state.sectionMode));
+    });
+    var row = $('section-row');
+    if (row) row.hidden = state.sectionMode === 'none';
+    var lab = $('section-label');
+    if (lab) lab.textContent = sectionSliderLabel();
+    var r = $('section-range');
+    if (r) r.value = String(state.sectionU);
+    var v = $('section-val');
+    if (!v) return;
+    if (state.sectionMode === 'dikey' && (state.shapeId === 'koni' || state.shapeId === 'piramit')) {
+      var deg = Math.round((state.sectionU - 0.5) * 180);
+      v.textContent = (deg > 0 ? '+' : '') + deg + '°';
+    } else v.textContent = '%' + Math.round(state.sectionU * 100);
+  }
+  function syncCubeUI() {
+    var btn = $('cube-btn'), replay = $('cube-replay'), tools = $('cube-tools');
+    var shape = shapeById(state.shapeId);
+    if (tools) tools.hidden = !shape.unitCubes;
+    if (btn) btn.textContent = state.unitCubes ? 'Birim küpleri gizle' : 'Birim küplerle doldur';
+    if (replay) replay.hidden = !state.unitCubes;
+  }
+  function updateCubeNote() {
+    var el = $('cube-note');
+    if (!el) return;
+    if (!state.unitCubes || !current || !current.cubes) { el.textContent = ''; return; }
+    var c = current.cubes;
+    var extra = c.playing ? ' Şu an: ' + Math.floor(c.shown) + ' / ' + c.positions.length + '.' : '';
+    el.textContent = c.note + extra;
+  }
+
+  function renderTasks() {
+    var shape = shapeById(state.shapeId);
+    var done = shape.questions.filter(function (q, i) { return progress[shape.id + ':' + i] && progress[shape.id + ':' + i].status === 'ok'; }).length;
+    var html = '<h2>Keşif görevleri</h2><p class="note" id="score">Tamamlanan: ' + done + ' / ' + shape.questions.length + '</p>';
+    shape.questions.forEach(function (q, i) {
+      html += '<article class="task" id="task-' + i + '"><p class="q-text" data-dynamic="' + (q.dynamic ? '1' : '0') + '"></p>';
+      if (q.type === 'choice') {
+        html += '<div class="choices">' + q.choices.map(function (c, idx) {
+          return '<button type="button" class="choice" data-choice="' + i + '" data-index="' + idx + '">' + c + '</button>';
+        }).join('') + '</div>';
+      } else {
+        html += '<form data-task-form="' + i + '"><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Yanıt" placeholder="Yanıt"><button class="primary" type="submit">Kontrol et</button></form>';
+      }
+      html += '<p class="feedback"></p></article>';
+    });
+    $('task-box').innerHTML = html;
+    shape.questions.forEach(function (q, i) { paintTask(i); });
+  }
+  function paintTask(i) {
+    var shape = shapeById(state.shapeId);
+    var q = shape.questions[i];
+    var root = $('task-' + i);
+    if (!root) return;
+    var d = dimsNow();
+    root.querySelector('.q-text').textContent = typeof q.prompt === 'function' ? q.prompt(d) : q.prompt;
+    var key = shape.id + ':' + i;
+    var pr = progress[key];
+    var fb = root.querySelector('.feedback');
+    fb.className = 'feedback';
+    var controls = root.querySelectorAll('button, input');
+    if (pr && pr.status === 'ok') {
+      fb.classList.add('ok');
+      fb.textContent = 'Doğru! ' + (typeof q.explain === 'function' ? q.explain(d) : q.explain);
+      controls.forEach(function (c) { c.disabled = true; });
+    } else if (pr && pr.attempts) {
+      fb.classList.add('bad');
+      if (pr.attempts >= 2) fb.textContent = 'Henüz değil. Yanıt: ' + (typeof q.answerLabel === 'function' ? q.answerLabel(d) : q.answerLabel) + '. ' + (typeof q.explain === 'function' ? q.explain(d) : q.explain);
+      else fb.textContent = 'Henüz değil. İpucu: ' + (typeof q.hint === 'function' ? q.hint(d) : q.hint);
+    } else fb.textContent = '';
+    var done = shape.questions.filter(function (qq, idx) { return progress[shape.id + ':' + idx] && progress[shape.id + ':' + idx].status === 'ok'; }).length;
+    var score = $('score');
+    if (score) score.textContent = 'Tamamlanan: ' + done + ' / ' + shape.questions.length;
+  }
+  function refreshDynamicTasks() {
+    var shape = shapeById(state.shapeId);
+    shape.questions.forEach(function (q, i) {
+      if (!q.dynamic) return;
+      delete progress[shape.id + ':' + i];
+      paintTask(i);
+    });
+  }
+  function gradeNumber(i) {
+    var shape = shapeById(state.shapeId);
+    var q = shape.questions[i];
+    var input = document.querySelector('#task-' + i + ' input');
+    var n = parseAnswer(input ? input.value : '');
+    if (n === null) { toast('Yanıtı sayı olarak yaz. Örnek: 8, 1/3 veya 0,5.'); return; }
+    var key = shape.id + ':' + i;
+    var pr = progress[key] || { attempts: 0, status: '' };
+    if (nearly(n, q.solve(dimsNow()))) { pr.status = 'ok'; }
+    else { pr.attempts += 1; pr.status = 'bad'; }
+    progress[key] = pr;
+    paintTask(i);
+  }
+  function gradeChoice(i, index) {
+    var shape = shapeById(state.shapeId);
+    var q = shape.questions[i];
+    var key = shape.id + ':' + i;
+    var pr = progress[key] || { attempts: 0, status: '' };
+    if (index === q.answer) pr.status = 'ok';
+    else { pr.attempts += 1; pr.status = 'bad'; }
+    progress[key] = pr;
+    paintTask(i);
+  }
+
+  function renderFormula() {
+    var box = $('formula-box');
+    if (!box) return;
+    var shape = shapeById(state.shapeId);
+    var m = MATH[shape.id](dimsNow());
+    var html = '<div class="summary"><div><span>Hacim</span><strong>' + m.sumV + '</strong></div><div><span>Yüzey alanı</span><strong>' + m.sumA + '</strong></div></div>';
+    html += '<h2>Hacim</h2>' + m.stepsV.map(function (s, idx) { return '<p class="step-line' + (idx === m.stepsV.length - 1 ? ' result' : '') + '">' + s + '</p>'; }).join('');
+    html += '<h2>Yüzey alanı</h2>' + m.stepsA.map(function (s, idx) { return '<p class="step-line' + (idx === m.stepsA.length - 1 ? ' result' : '') + '">' + s + '</p>'; }).join('');
+    if (current && current.sectionInfo && current.sectionInfo.valid) {
+      html += '<h2>Kesit</h2>' + current.sectionInfo.lines.map(function (s) { return '<p class="step-line">' + s + '</p>'; }).join('');
+    }
+    box.innerHTML = html;
+  }
+  function renderHud() {
+    var shape = shapeById(state.shapeId);
+    $('hud-name').textContent = shape.name;
+    $('hud-counts').textContent = 'Yüz: ' + shape.counts.f + '  ·  Ayrıt: ' + shape.counts.e + '  ·  Köşe: ' + shape.counts.v;
+    var notes = [shape.countNote];
+    if (shape.euler) notes.push('Euler: Köşe − Ayrıt + Yüz = 2.');
+    if (state.view.mode === 'wire') notes.push('Tel kafes yüzeyi üçgenlere böler. Köşegen çizgiler ayrıt sayılmaz; gerçek ayrıtlar “Ayrıtlar” ile kalınlaşır.');
+    if (state.view.edges && shape.counts.e === 0) notes.push('Bu cismin ayrıtı yoktur.');
+    if (state.view.verts && shape.counts.v === 0) notes.push('Bu cismin köşesi yoktur.');
+    if (state.sectionMode !== 'none' && current && current.sectionInfo && current.sectionInfo.note) notes.push(current.sectionInfo.note);
+    if (state.unfold > 0.04 && shape.id === 'kure') notes.push('Bu açılım yaklaşıktır. Küre düzleme bozulmadan serilemez.');
+    $('hud-note').textContent = notes.join(' ');
+    var fine = window.matchMedia && window.matchMedia('(pointer:fine)').matches;
+    $('stage-hint').textContent = fine
+      ? 'Sürükle: döndür · Tekerlek: yakınlaştır · Shift+sürükle: kaydır'
+      : 'Tek parmak: döndür · İki parmak: yakınlaştır ve kaydır';
+  }
+
+  function onDimInput(key, value) {
+    var shape = shapeById(state.shapeId);
+    var def = null;
+    shape.dims.forEach(function (d) { if (d.key === key) def = d; });
+    if (!def) return;
+    if (value < def.min - 1e-6) toast('En küçük değer ' + fmt(def.min) + ' cm.');
+    if (value > def.max + 1e-6) toast('En büyük değer ' + fmt(def.max) + ' cm.');
+    var v = clamp(value, def.min, def.max);
+    v = Math.round(v / def.step) * def.step;
+    v = Math.round(clamp(v, def.min, def.max) * 1000) / 1000;
+    state.dims[shape.id][key] = v;
+    var slider = $('rng-' + key);
+    if (slider) { slider.value = String(v); slider.setAttribute('aria-valuetext', fmt(v) + ' santimetre'); }
+    var lab = $('val-' + key);
+    if (lab) lab.textContent = fmt(v) + ' cm';
+    cancelUnfold();
+    rebuildGeometry();
+    fitCamera(false);
+    refreshDynamicTasks();
+  }
+  function setUnfold(t, fromUser) {
+    t = clamp(t, 0, 1);
+    if (t > 0.01 && (state.sectionMode !== 'none' || state.unitCubes)) {
+      state.sectionMode = 'none';
+      state.unitCubes = false;
+      if (fromUser) toast('Açılım açıkken kesit ve birim küpler kapatıldı.');
+      syncSectionUI();
+      syncCubeUI();
+    }
+    state.unfold = t;
+    if (current) current.setUnfold(t);
+    syncUnfoldUI();
+    syncVisibility();
+    if (t > 0.01 && current && (current.clipOn || current.sectionGroup)) {
+      current.clipOn = false;
+      clearSectionGroup();
+      state.sectionMode = 'none';
+      syncSectionUI();
+      syncMaterials();
+    }
+    if (!userOrbit) fitCamera(false);
+    renderHud();
+    renderFormula();
+  }
+  function setSectionMode(mode) {
+    if (mode !== 'none' && (state.unfold > 0.01 || state.unitCubes)) {
+      state.unfold = 0;
+      state.unitCubes = false;
+      if (current) current.setUnfold(0);
+      toast('Kesit için açılım ve birim küpler kapatıldı.');
+    }
+    state.sectionMode = mode;
+    syncSectionUI();
+    syncUnfoldUI();
+    syncCubeUI();
+    applySection(true);
+    syncVisibility();
+    renderFormula();
+    renderHud();
+  }
+  function setUnitCubes(on) {
+    var shape = shapeById(state.shapeId);
+    if (on && !shape.unitCubes) { toast('Birim küpler küp ve prizmalar içindir.'); return; }
+    if (on && (state.unfold > 0.01 || state.sectionMode !== 'none')) {
+      state.unfold = 0;
+      state.sectionMode = 'none';
+      if (current) current.setUnfold(0);
+      toast('Birim küpler için açılım ve kesit kapatıldı.');
+    }
+    state.unitCubes = on;
+    syncSectionUI();
+    syncUnfoldUI();
+    syncCubeUI();
+    if (on && current && (current.clipOn || current.sectionGroup)) {
+      current.clipOn = false;
+      clearSectionGroup();
+    }
+    syncMaterials();
+    syncVisibility();
+    if (on && current && current.cubes) {
+      if (reduceMotion) current.cubes.finish();
+      else current.cubes.play();
+    }
+    updateCubeNote();
+    renderHud();
+    dirty = true;
+  }
+  function cancelUnfold() { anim.unfold = null; }
+  function playUnfold() {
+    var to = state.unfold < 0.5 ? 1 : 0;
+    if (reduceMotion) { setUnfold(to, false); return; }
+    state.sectionMode = 'none';
+    state.unitCubes = false;
+    syncSectionUI();
+    syncCubeUI();
+    if (current && (current.clipOn || current.sectionGroup)) {
+      current.clipOn = false;
+      clearSectionGroup();
+      syncMaterials();
+    }
+    anim.unfold = { from: state.unfold, to: to, t0: performance.now(), dur: 1600 };
+  }
+  function selectShape(id) {
+    state.shapeId = id;
+    state.unfold = 0;
+    state.sectionU = 0.5;
+    state.sectionMode = 'none';
+    state.unitCubes = false;
+    userOrbit = false;
+    cancelUnfold();
+    document.querySelectorAll('#shape-bar button').forEach(function (b) {
+      var on = b.dataset.shape === id;
+      b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('on', on);
+    });
+    renderPanel();
+    rebuildGeometry();
+    fitCamera(true);
+  }
+  function resetAll() {
+    var shape = shapeById(state.shapeId);
+    state.dims[shape.id] = defaultDims(shape);
+    state.unfold = 0;
+    state.sectionMode = 'none';
+    state.sectionU = 0.5;
+    state.unitCubes = false;
+    state.view = { mode: 'solid', faces: false, edges: false, verts: false, parts: false, labels: true };
+    userOrbit = false;
+    cancelUnfold();
+    renderDims();
+    renderTools();
+    rebuildGeometry();
+    fitCamera(true);
+    toast('Boyutlar ve kamera sıfırlandı.');
+  }
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', theme);
+    var btn = $('theme-btn');
+    if (btn) btn.textContent = theme === 'dark' ? 'Açık tema' : 'Koyu tema';
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0e1624' : '#d9e4f5');
+    if (scene) scene.background.setHex(theme === 'dark' ? 0x0e1624 : 0xd9e4f5);
+    if (renderer) renderer.setClearColor(theme === 'dark' ? 0x0e1624 : 0xd9e4f5, 1);
+    applyLineColors();
+    if (state.sectionMode !== 'none') applySection(true);
+    dirty = true;
+  }
+
+  function resize() {
+    if (!renderer || !stage) return;
+    var w = stage.clientWidth, h = stage.clientHeight;
+    if (w < 2 || h < 2) return;
+    camera.aspect = w / h;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h, false);
+    if (current && !userOrbit) fitCamera(false);
+    else updateCamera();
+    dirty = true;
+  }
+
+  function bindInput() {
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    stage.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) {
+      document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false });
+    });
+    window.addEventListener('keydown', onKey);
+    $('theme-btn').addEventListener('click', function () { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); });
+    $('reset-btn').addEventListener('click', resetAll);
+    $('shape-bar').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-shape]');
+      if (b) selectShape(b.dataset.shape);
+    });
+    var panel = $('panel');
+    panel.addEventListener('input', function (e) {
+      var t = e.target;
+      if (t.dataset && t.dataset.dim) onDimInput(t.dataset.dim, parseFloat(t.value));
+      else if (t.id === 'unfold-range') { cancelUnfold(); setUnfold(parseFloat(t.value), true); }
+      else if (t.id === 'section-range') {
+        state.sectionU = parseFloat(t.value);
+        syncSectionUI();
+        applySection(false);
+        renderFormula();
+        renderHud();
+      }
+    });
+    panel.addEventListener('click', function (e) {
+      var viewBtn = e.target.closest('[data-view]');
+      if (viewBtn) {
+        state.view.mode = viewBtn.dataset.view;
+        syncToolButtons(); syncMaterials(); syncVisibility(); renderHud();
+        return;
+      }
+      var flagBtn = e.target.closest('[data-flag]');
+      if (flagBtn) {
+        var f = flagBtn.dataset.flag;
+        state.view[f] = !state.view[f];
+        syncToolButtons(); syncMaterials(); syncVisibility(); renderHud();
+        return;
+      }
+      var step = e.target.closest('[data-step]');
+      if (step) {
+        var key = step.dataset.step;
+        var dir = Number(step.dataset.dir);
+        var cur = dimsNow()[key];
+        var def = shapeById(state.shapeId).dims.filter(function (d) { return d.key === key; })[0];
+        onDimInput(key, cur + dir * def.step);
+        return;
+      }
+      var sec = e.target.closest('[data-section]');
+      if (sec) { setSectionMode(sec.dataset.section); return; }
+      if (e.target.closest('#unfold-play')) { playUnfold(); return; }
+      if (e.target.closest('#unfold-minus')) { cancelUnfold(); setUnfold(state.unfold - 0.05, true); return; }
+      if (e.target.closest('#unfold-plus')) { cancelUnfold(); setUnfold(state.unfold + 0.05, true); return; }
+      if (e.target.closest('#cube-btn')) { setUnitCubes(!state.unitCubes); return; }
+      if (e.target.closest('#cube-replay')) {
+        if (current && current.cubes) {
+          if (reduceMotion) current.cubes.finish();
+          else current.cubes.play();
+          updateCubeNote();
+          dirty = true;
+        }
+        return;
+      }
+      var choice = e.target.closest('[data-choice]');
+      if (choice) gradeChoice(Number(choice.dataset.choice), Number(choice.dataset.index));
+    });
+    panel.addEventListener('submit', function (e) {
+      var form = e.target.closest('[data-task-form]');
+      if (!form) return;
+      e.preventDefault();
+      gradeNumber(Number(form.dataset.taskForm));
+    });
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+    window.addEventListener('resize', resize);
+  }
+  function onPointerDown(e) {
+    if (e.button !== undefined && e.button !== 0 && e.button !== 1) return;
+    cancelUnfold();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, skip: false });
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    panDrag = (e.button === 1 || e.shiftKey) ? { x: e.clientX, y: e.clientY, target: target.clone() } : null;
+    if (pointers.size >= 2) beginPinch();
+    e.preventDefault();
+  }
+  function beginPinch() {
+    var pts = Array.from(pointers.values());
+    pinch = {
+      dist: Math.max(12, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)),
+      radius: radius,
+      midX: (pts[0].x + pts[1].x) / 2,
+      midY: (pts[0].y + pts[1].y) / 2,
+      target: target.clone()
+    };
+    panDrag = null;
+  }
+  function screenBasis() {
+    camera.updateMatrixWorld(true);
+    return {
+      right: new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0),
+      up: new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1)
+    };
+  }
+  function onPointerMove(e) {
+    var prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    var x = e.clientX, y = e.clientY;
+    if (pointers.size >= 2 && pinch) {
+      pointers.set(e.pointerId, { x: x, y: y, skip: false });
+      var pts = Array.from(pointers.values());
+      var dist = Math.max(12, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+      var midX = (pts[0].x + pts[1].x) / 2, midY = (pts[0].y + pts[1].y) / 2;
+      radius = clamp(pinch.radius / (dist / pinch.dist), 1.2, 280);
+      var basis = screenBasis();
+      var panScale = radius / Math.max(1, stage.clientHeight) * 1.15;
+      target.copy(pinch.target);
+      target.addScaledVector(basis.right, -(midX - pinch.midX) * panScale);
+      target.addScaledVector(basis.up, (midY - pinch.midY) * panScale);
+      userOrbit = true;
+      updateCamera();
+      dirty = true;
+      e.preventDefault();
+      return;
+    }
+    if (panDrag && pointers.size === 1) {
+      var b2 = screenBasis();
+      var ps = radius / Math.max(1, stage.clientHeight) * 1.15;
+      target.copy(panDrag.target);
+      target.addScaledVector(b2.right, -(x - panDrag.x) * ps);
+      target.addScaledVector(b2.up, (y - panDrag.y) * ps);
+      userOrbit = true;
+      updateCamera();
+      dirty = true;
+      pointers.set(e.pointerId, { x: x, y: y, skip: false });
+      e.preventDefault();
+      return;
+    }
+    if (prev.skip) {
+      pointers.set(e.pointerId, { x: x, y: y, skip: false });
+      return;
+    }
+    theta -= (x - prev.x) * 0.008;
+    phi = clamp(phi - (y - prev.y) * 0.008, 0.18, Math.PI - 0.18);
+    userOrbit = true;
+    updateCamera();
+    dirty = true;
+    pointers.set(e.pointerId, { x: x, y: y, skip: false });
+    e.preventDefault();
+  }
+  function onPointerUp(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch = null;
+    if (pointers.size === 0) panDrag = null;
+    if (pointers.size === 1) {
+      var id = Array.from(pointers.keys())[0];
+      var p = pointers.get(id);
+      p.skip = true;
+      pointers.set(id, p);
+    }
+  }
+  function onWheel(e) {
+    e.preventDefault();
+    var dy = e.deltaMode === 1 ? e.deltaY * 16 : (e.deltaMode === 2 ? e.deltaY * 120 : e.deltaY);
+    radius = clamp(radius * Math.exp(dy * 0.0011), 1.2, 280);
+    userOrbit = true;
+    updateCamera();
+    dirty = true;
+  }
+  function onKey(e) {
+    var tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown' || k === '+' || k === '=' || k === '-' || k === '_') e.preventDefault();
+    if (k === 'ArrowRight') { theta -= 0.08; userOrbit = true; updateCamera(); dirty = true; }
+    else if (k === 'ArrowLeft') { theta += 0.08; userOrbit = true; updateCamera(); dirty = true; }
+    else if (k === 'ArrowUp') { phi = clamp(phi - 0.06, 0.18, Math.PI - 0.18); userOrbit = true; updateCamera(); dirty = true; }
+    else if (k === 'ArrowDown') { phi = clamp(phi + 0.06, 0.18, Math.PI - 0.18); userOrbit = true; updateCamera(); dirty = true; }
+    else if (k === '+' || k === '=') { radius = clamp(radius * 0.9, 1.2, 280); userOrbit = true; updateCamera(); dirty = true; }
+    else if (k === '-' || k === '_') { radius = clamp(radius * 1.1, 1.2, 280); userOrbit = true; updateCamera(); dirty = true; }
+    else if (k >= '1' && k <= '7') selectShape(SHAPES[Number(k) - 1].id);
+  }
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+    var dt = Math.min(0.05, (now - (loop.last || now)) / 1000);
+    loop.last = now;
+    var busy = false;
+    if (anim.unfold) {
+      var u = anim.unfold;
+      var k = Math.min(1, (now - u.t0) / u.dur);
+      var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      setUnfold(u.from + (u.to - u.from) * e, false);
+      busy = true;
+      if (k >= 1) anim.unfold = null;
+    }
+    if (state.unitCubes && current && current.cubes && current.cubes.playing) {
+      var still = current.cubes.step(dt);
+      updateCubeNote();
+      busy = true;
+      dirty = true;
+      if (!still) current.cubes.playing = false;
+    }
+    if (dirty || busy) {
+      renderer.render(scene, camera);
+      dirty = false;
+    }
+  }
+
+  function meshBySlot(slot) {
+    var found = null;
+    current.root.traverse(function (o) { if (o.userData && o.userData.slot === slot) found = o; });
+    return found;
+  }
+  function worldPoint(mesh, i) {
+    mesh.updateWorldMatrix(true, false);
+    var pos = mesh.geometry.attributes.position;
+    return mesh.localToWorld(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)));
+  }
+  function selfTest() {
+    var problems = [];
+    function check(cond, msg) { if (!cond) problems.push(msg); }
+    var savedTheme = theme;
+    theta = 0; phi = Math.PI / 2; radius = 10; target.set(0, 0, 0); updateCamera();
+    check(camera.position.distanceTo(new THREE.Vector3(0, 0, 10)) < 1e-3, 'kamera konumu ' + camera.position.toArray().join(','));
+    var dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    check(dir.distanceTo(new THREE.Vector3(0, 0, -1)) < 1e-3, 'bakış ' + dir.toArray().join(','));
+    var right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    check(right.distanceTo(new THREE.Vector3(1, 0, 0)) < 1e-2, 'ekran sağı ' + right.toArray().join(','));
+
+    function load(id, dims, unfold) {
+      state.shapeId = id;
+      state.dims[id] = Object.assign({}, dims);
+      state.unfold = unfold || 0;
+      state.sectionMode = 'none';
+      state.unitCubes = false;
+      rebuildGeometry();
+      if (unfold) { state.unfold = unfold; current.setUnfold(unfold); current.root.updateMatrixWorld(true); }
+    }
+    load('kup', { a: 4 }, 0);
+    var expect = { bottom: [0, -2, 0], front: [0, 0, 2], back: [0, 0, -2], right: [2, 0, 0], left: [-2, 0, 0], top: [0, 2, 0] };
+    Object.keys(expect).forEach(function (slot) {
+      var m = meshBySlot(slot);
+      check(!!m, 'küp yüz ' + slot);
+      if (!m) return;
+      var c = worldCenter(m);
+      var e = expect[slot];
+      check(c.distanceTo(new THREE.Vector3(e[0], e[1], e[2])) < 1e-2, slot + ' ' + c.toArray().map(function (n) { return n.toFixed(3); }).join(','));
+    });
+    current.setUnfold(1); current.root.updateMatrixWorld(true);
+    check(coplanarPoly(), 'küp açılımı düzlemsel değil');
+    var mth = MATH.kup({ a: 4 });
+    check(Math.abs(mth.V - 64) < 1e-6 && Math.abs(mth.A - 96) < 1e-6, 'küp formül');
+
+    load('prizma', { a: 4, b: 3, h: 5 }, 0);
+    check(worldCenter(meshBySlot('front')).distanceTo(new THREE.Vector3(0, 0, 1.5)) < 1e-2, 'prizma ön');
+    check(worldCenter(meshBySlot('top')).distanceTo(new THREE.Vector3(0, 2.5, 0)) < 1e-2, 'prizma üst');
+    var mp = MATH.prizma({ a: 4, b: 3, h: 5 });
+    check(Math.abs(mp.V - 60) < 1e-6 && Math.abs(mp.A - 94) < 1e-6, 'prizma formül');
+
+    load('piramit', { a: 6, h: 4 }, 0);
+    var apexes = [];
+    current.root.traverse(function (o) {
+      if (o.userData && String(o.userData.slot || '').indexOf('side') === 0) apexes.push(apexVertex(o));
+    });
+    check(apexes.length === 4, 'piramit yan yüz sayısı');
+    if (apexes.length === 4) {
+      var spread = 0;
+      apexes.forEach(function (v) { spread = Math.max(spread, v.distanceTo(apexes[0])); });
+      check(spread < 1e-2, 'piramit tepe ayrıklığı ' + spread);
+      check(Math.abs(apexes[0].y - 2) < 1e-2, 'piramit tepe yüksekliği');
+    }
+    var my = MATH.piramit({ a: 6, h: 4 });
+    check(Math.abs(my.V - 48) < 1e-6 && Math.abs(my.A - 96) < 1e-6, 'piramit formül ' + my.V + ' ' + my.A);
+
+    load('ucgen', { a: 3, b: 4, h: 5 }, 0);
+    check(!current.warnings.length, 'üçgen uyarı ' + current.warnings.join(','));
+    var top = meshBySlot('ust');
+    check(!!top, 'üst taban');
+    if (top) {
+      var got = [];
+      var tp = top.geometry.attributes.position;
+      for (var i = 0; i < tp.count; i++) got.push(worldPoint(top, i));
+      [[-1.5, 2.5, -2], [1.5, 2.5, -2], [-1.5, 2.5, 2]].forEach(function (e) {
+        var hit = got.some(function (v) { return v.distanceTo(new THREE.Vector3(e[0], e[1], e[2])) < 1e-2; });
+        check(hit, 'üçgen üst köşe ' + e.join(','));
+      });
+    }
+    current.setUnfold(1); current.root.updateMatrixWorld(true);
+    check(coplanarPoly(), 'üçgen açılımı düzlemsel değil');
+    var mt = MATH.ucgen({ a: 3, b: 4, h: 5 });
+    check(Math.abs(mt.V - 30) < 1e-6 && Math.abs(mt.A - 72) < 1e-4, 'üçgen formül');
+
+    load('silindir', { r: 3, h: 5 }, 0);
+    check(radialError(meshBySlot('yanal'), 3) < 0.05, 'silindir yarıçap');
+    current.setUnfold(1); current.root.updateMatrixWorld(true);
+    var flat = flatExtents(meshBySlot('yanal'));
+    check(flat.maxY < 0.05, 'silindir açılım y ' + flat.maxY);
+    check(Math.abs(flat.maxX - Math.PI * 3) < 0.2, 'silindir açılım x ' + flat.maxX);
+    var ms = MATH.silindir({ r: 3, h: 5 });
+    check(Math.abs(ms.V - 45 * Math.PI) < 1e-6, 'silindir hacim');
+
+    load('koni', { r: 3, h: 4 }, 0);
+    var cone = meshBySlot('yanal');
+    var cp = cone.geometry.attributes.position;
+    var apexBad = 0, baseBad = 0;
+    for (var ci = 0; ci < cp.count; ci++) {
+      var x = cp.getX(ci), y = cp.getY(ci), z = cp.getZ(ci);
+      if (ci % 3 === 0) { if (Math.hypot(x, y - 2, z) > 0.05) apexBad++; }
+      else if (Math.abs(Math.hypot(x, z) - 3) > 0.08 || Math.abs(y + 2) > 0.05) baseBad++;
+    }
+    check(apexBad === 0 && baseBad === 0, 'koni kapalı biçim ' + apexBad + '/' + baseBad);
+    check(outwardScore(cone) > 0.2, 'koni normal ' + outwardScore(cone));
+    current.setUnfold(1);
+    var capex = 0, baseR = 0, nBase = 0;
+    cp = cone.geometry.attributes.position;
+    for (var cj = 0; cj < cp.count; cj++) {
+      if (cj % 3 === 0) capex = Math.max(capex, Math.hypot(cp.getX(cj), cp.getY(cj), cp.getZ(cj)));
+      else { baseR += Math.hypot(cp.getX(cj), cp.getY(cj), cp.getZ(cj)); nBase++; }
+    }
+    check(capex < 0.05 && Math.abs(baseR / nBase - 5) < 0.15, 'koni açılım ' + capex + ' ' + (baseR / nBase));
+    var mk = MATH.koni({ r: 3, h: 4 });
+    check(Math.abs(mk.V - 12 * Math.PI) < 1e-6, 'koni hacim');
+
+    load('kure', { r: 3 }, 0);
+    var radErr = 0, samples = 0;
+    current.root.traverse(function (o) {
+      if (!o.userData || o.userData.slot !== 'gore') return;
+      var p = o.geometry.attributes.position;
+      for (var i = 0; i < p.count; i += 5) {
+        radErr = Math.max(radErr, Math.abs(Math.hypot(p.getX(i), p.getY(i), p.getZ(i)) - 3));
+        samples++;
+      }
+    });
+    check(samples > 0 && radErr < 0.08, 'küre yarıçap ' + radErr);
+    current.setUnfold(1);
+    var maxSy = 0;
+    current.root.traverse(function (o) {
+      if (!o.userData || o.userData.slot !== 'gore') return;
+      var p = o.geometry.attributes.position;
+      for (var i = 0; i < p.count; i += 7) maxSy = Math.max(maxSy, Math.abs(p.getY(i)));
+    });
+    check(maxSy < 0.08, 'küre açılım y ' + maxSy);
+    var mku = MATH.kure({ r: 3 });
+    check(Math.abs(mku.V - 36 * Math.PI) < 1e-6 && Math.abs(mku.A - 36 * Math.PI) < 1e-6, 'küre formül');
+
+    load('kup', { a: 4 }, 0);
+    state.sectionMode = 'yatay'; state.sectionU = 0.5;
+    applySection(true);
+    var info = current.sectionInfo;
+    check(info && info.valid && info.name === 'kare' && Math.abs(info.area - 16) < 1e-6, 'küp kesit');
+    var dKeep = current.clipPlane.distanceToPoint(new THREE.Vector3(0, -1.5, 0));
+    var dDrop = current.clipPlane.distanceToPoint(new THREE.Vector3(0, 1.5, 0));
+    check(dKeep > 0 && dDrop < 0, 'kesit yönü ' + dKeep.toFixed(3) + ' ' + dDrop.toFixed(3));
+    state.sectionMode = 'dikey'; state.sectionU = 0.5; applySection(true);
+    var left = current.clipPlane.distanceToPoint(new THREE.Vector3(-1.5, 0, 0));
+    var rightP = current.clipPlane.distanceToPoint(new THREE.Vector3(1.5, 0, 0));
+    check(left > 0 && rightP < 0, 'dikey kesit yönü');
+
+    state.sectionMode = 'none';
+    selectShape('kup');
+    var text = $('formula-box').textContent || '';
+    check(text.indexOf('64') >= 0 && text.indexOf('96') >= 0, 'formül metni');
+    theme = savedTheme;
+    return { ok: problems.length === 0, problems: problems };
+  }
+  function worldCenter(mesh) {
+    mesh.updateWorldMatrix(true, false);
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    return mesh.localToWorld(mesh.geometry.boundingBox.getCenter(new THREE.Vector3()));
+  }
+  function apexVertex(mesh) {
+    mesh.updateWorldMatrix(true, false);
+    var pos = mesh.geometry.attributes.position;
+    var best = null, bestZ = -1e9;
+    for (var i = 0; i < pos.count; i++) {
+      if (pos.getZ(i) > bestZ) {
+        bestZ = pos.getZ(i);
+        best = mesh.localToWorld(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)));
+      }
+    }
+    return best;
+  }
+  function coplanarPoly() {
+    var ys = [];
+    current.root.traverse(function (o) {
+      if (!o.userData || o.userData.kind !== 'face' || o.userData.family !== 'poly') return;
+      var pos = o.geometry.attributes.position;
+      for (var i = 0; i < pos.count; i++) ys.push(worldPoint(o, i).y);
+    });
+    if (!ys.length) return false;
+    return ys.every(function (y) { return Math.abs(y - ys[0]) < 1e-2; });
+  }
+  function radialError(mesh, r) {
+    mesh.updateWorldMatrix(true, false);
+    var pos = mesh.geometry.attributes.position, err = 0;
+    for (var i = 0; i < pos.count; i++) {
+      var v = mesh.localToWorld(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)));
+      err = Math.max(err, Math.abs(Math.hypot(v.x, v.z) - r));
+    }
+    return err;
+  }
+  function flatExtents(mesh) {
+    mesh.updateWorldMatrix(true, false);
+    var pos = mesh.geometry.attributes.position, maxY = 0, maxX = 0;
+    for (var i = 0; i < pos.count; i++) {
+      var v = mesh.localToWorld(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)));
+      maxY = Math.max(maxY, Math.abs(v.y));
+      maxX = Math.max(maxX, Math.abs(v.x));
+    }
+    return { maxY: maxY, maxX: maxX };
+  }
+  function outwardScore(mesh) {
+    var pos = mesh.geometry.attributes.position;
+    var nrm = mesh.geometry.attributes.normal;
+    if (!nrm) return 0;
+    var score = 0, c = 0;
+    for (var i = 0; i < pos.count; i++) {
+      if (i % 3 === 0) continue;
+      var x = pos.getX(i), z = pos.getZ(i);
+      var len = Math.hypot(x, z) || 1;
+      score += (nrm.getX(i) * x + nrm.getZ(i) * z) / len;
+      c++;
+    }
+    return c ? score / c : 0;
+  }
+
+  function boot() {
+    if (window.__threeFailed || typeof THREE === 'undefined') {
+      showError('Three.js kütüphanesi yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.');
+      return;
+    }
+    if (!hasWebGL()) {
+      showError('Bu cihazda WebGL bulunamadı. Safari’yi güncelleyip sayfayı yenile.');
+      return;
+    }
+    try {
+      stage = $('stage');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(theme === 'dark' ? 0x0e1624 : 0xd9e4f5);
+      camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+      target = new THREE.Vector3();
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+      renderer.setClearColor(theme === 'dark' ? 0x0e1624 : 0xd9e4f5, 1);
+      renderer.localClippingEnabled = true;
+      canvas = renderer.domElement;
+      stage.appendChild(canvas);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.38));
+      scene.add(new THREE.HemisphereLight(0xdbe7ff, 0xd9c4a8, 0.72));
+      var key = new THREE.DirectionalLight(0xffffff, 0.82);
+      key.position.set(6, 10, 7);
+      scene.add(key);
+      var fill = new THREE.DirectionalLight(0xd7e4ff, 0.38);
+      fill.position.set(-7, 4, -5);
+      scene.add(fill);
+      initPatterns();
+      SHAPES.forEach(function (s) { state.dims[s.id] = defaultDims(s); });
+      renderShapeBar();
+      bindInput();
+      applyTheme();
+      resize();
+      selectShape('kup');
+      requestAnimationFrame(loop);
+      window.__geo = {
+        state: state,
+        setShape: selectShape,
+        setDim: onDimInput,
+        setUnfold: function (t) { setUnfold(t, false); },
+        setSection: function (mode, u) { if (typeof u === 'number') state.sectionU = u; setSectionMode(mode); },
+        setView: function (mode) { state.view.mode = mode; syncToolButtons(); syncMaterials(); syncVisibility(); renderHud(); },
+        setFlag: function (name, val) { state.view[name] = !!val; syncToolButtons(); syncMaterials(); syncVisibility(); renderHud(); },
+        setCubes: setUnitCubes,
+        setTheme: function (name) { theme = name; applyTheme(); },
+        reset: resetAll,
+        selfTest: selfTest,
+        render: function () { renderer.render(scene, camera); },
+        metrics: function () { return MATH[state.shapeId](dimsNow()); }
+      };
+    } catch (err) {
+      console.error(err);
+      window.__bootError = (err && err.stack) ? err.stack : String(err);
+      showError('Sahne başlatılamadı. Sayfayı yenile; sorun sürerse güncel bir tarayıcı dene.');
+    }
+  }
+
+  if (typeof THREE === 'undefined') {
+    showError('Three.js kütüphanesi yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.');
+  } else boot();
+})();
+</script>
+</body>
+</html>
